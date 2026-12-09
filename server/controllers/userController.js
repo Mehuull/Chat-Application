@@ -20,9 +20,9 @@ const login = async (req, res, next) => {
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
-    // console.log("Password valid:", isPasswordValid); // Debugging line
-    // console.log("password:", password); // Debugging line
-    // console.log("user.password:", user.password); // Debugging line
+    // console.log("Password valid:", isPasswordValid); 
+    // console.log("password:", password); 
+    // console.log("user.password:", user.password); 
 
     if (!isPasswordValid) {
       return res.status(401).json({ msg: "Incorrect username or password.", status: false });
