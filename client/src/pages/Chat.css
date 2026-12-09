@@ -12,12 +12,11 @@
 .chat-page h5 {
   font-size: 2rem;
   color: #dcdcdc;
- position: absolute;
+  position: absolute;
   top: 0.4rem;
   left: 1.5rem;
   font-family: "Bricolage Grotesque", sans-serif;
   font-optical-sizing: auto;
-
 }
 
 .chat-layout {
@@ -55,6 +54,7 @@
     height: 100vh;
     height: 100dvh;
     grid-template-columns: minmax(0, 1fr);
+    margin-top: 0;
   }
 
   .chat-layout--conversation .contacts-panel,

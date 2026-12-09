@@ -235,6 +235,9 @@
   .chat-container .chat-back {
     display: inline-flex;
   }
+  .chat-container{
+        border-radius: 0;
+  }
 
   .chat-messages {
     padding: 0.75rem;
