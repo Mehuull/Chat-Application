@@ -1,0 +1,79 @@
+.chat-input {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ededea;
+}
+
+.chat-input__form {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 1rem;
+  border-radius: 0.5rem 3rem 3rem 0.5rem;
+  background: white;
+}
+
+.chat-input__emoji {
+  display: flex;
+  align-items: center;
+  margin-left: 1rem;
+  color: #a8a8a8;
+  cursor: pointer;
+}
+
+.chat-input__emoji svg {
+  font-size: 1.5rem;
+}
+
+.chat-input__text {
+  width: 100%;
+  min-width: 0;
+  padding: 0.75rem 0;
+  border: 0;
+  border-radius: 0.2rem;
+  background: white;
+  color: grey;
+  font-size: 1rem;
+}
+
+.chat-input__text:focus {
+  outline: none;
+}
+
+.chat-input__form button {
+  display: flex;
+  width: 4rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #0C7779;
+  cursor: pointer;
+  margin: 3.4px;
+}
+
+.chat-input__form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.chat-input__form button svg {
+  color: white;
+  font-size: 1.5rem;
+}
+
+.emoji-container {
+  position: absolute;
+  bottom: 4.5rem;
+  left: 1rem;
+  z-index: 1;
+}
+
+@media (max-width: 1080px) {
+  .chat-input {
+    gap: 1rem;
+  }
+}

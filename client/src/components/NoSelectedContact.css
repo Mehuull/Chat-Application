@@ -1,0 +1,14 @@
+.no-selected-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  color: #005461;
+  text-align: center;
+}
+
+.no-selected-contact p {
+  color: #555;
+}

@@ -1,0 +1,91 @@
+.contacts-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: white;
+  border-radius: 22px 0 0 22px;
+}
+
+.contacts-panel .contact-header {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1rem;
+  background: #ededed;
+}
+
+.contacts-panel .current-user {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.contacts-panel .current-user svg {
+  color: #777;
+  font-size: 2rem;
+}
+
+.contacts-panel .current-user h2 {
+  color: #444;
+  font-size: 1.1rem;
+}
+
+.contacts-list {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.contacts-list .empty-list {
+  padding: 1rem;
+  color: #777;
+}
+
+.contacts-list .contact {
+  display: flex;
+  min-height: 4rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-bottom: 1px solid #eee;
+  background: white;
+  color: #222;
+  text-align: left;
+  cursor: pointer;
+}
+
+.contacts-list .contact svg {
+  color: #888;
+  font-size: 2rem;
+}
+
+.contacts-list .contact:hover,
+.contacts-list .contact.selected {
+  background: #f0f0f0;
+}
+
+@media (max-width: 1080px) {
+  .contacts-panel .current-user h2 {
+  font-size: 0.8rem;
+  }
+}
+
+.contact.unread {
+  background-color: #CFEAE0; 
+  border-left: 4px solid #005461;
+  font-weight: 700;
+}
+
+.contact.unread span {
+  color: #005461;
+}
+
+.unread-dot {
+  width: 10px;
+  height: 10px;
+  background-color: #005461;
+  border-radius: 50%;
+  margin-left: auto; 
+}
