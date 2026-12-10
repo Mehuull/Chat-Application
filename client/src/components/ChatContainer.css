@@ -1,3 +1,4 @@
+
 .chat-container {
   position: relative;
   display: grid;
@@ -5,6 +6,7 @@
   grid-template-rows: auto 1fr auto;
   overflow: hidden;
     border-radius: 0 22px 22px 0;
+  background: #ece5dd;
 
 }
 
@@ -21,7 +23,7 @@
 
 .chat-container .chat-header svg {
   color: #eee;
-  font-size: 2rem;
+  font-size: 2.8rem;
 }
 
 .chat-container .chat-header h2 {
@@ -111,6 +113,7 @@
   padding: 1rem;
   background: #ece5dd;
   color: #222;
+  
 }
 
 .chat-messages .message-row {
@@ -118,6 +121,7 @@
   width: 100%;
   align-items: flex-end;
   gap: 0.4rem;
+  
 }
 
 .chat-messages .message-row.sent {
@@ -237,13 +241,27 @@
   }
   .chat-container{
         border-radius: 0;
+        padding-bottom: calc(1.25rem + 2.5rem); 
   }
 
   .chat-messages {
     padding: 0.75rem;
   }
-
+  
+.chat-messages .date-divider span{
+  font-size: 1rem;
+  padding: 0.5rem ;
+}
   .chat-messages .message {
     max-width: 90%;
   }
+  .chat-container .chat-header svg {
+  font-size: 1.6rem;
+}
+  .chat-container .chat-header svg:nth-child(2) {
+    font-size: 3rem;
+  }
+.chat-container .chat-header h2 {
+  font-size: 1.4rem;
+}
 }

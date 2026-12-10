@@ -1,16 +1,31 @@
 @import url("https://fonts.googleapis.com/css2?family=Josefin+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap");
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap');
+ @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap');
 
+:root{
+    --global-font-family1: "Manrope", sans-serif;
+    --global-font-family2: "Bricolage Grotesque", sans-serif;
+    --global-font-family3: "Josefin Sans", sans-serif;
+
+    --color1: #caf0f8;
+    --color2: #ade8f4;
+    --color3: #90e0ef;
+    --color4: #48cae4;
+    --color5: #0096c7;
+    --color6: #0077b6;
+    --color7: #03045e;
+    --color8: #fdf0d5;
+    --color10: #00b4d8;
+
+
+}
+/* //please use the color variables and font variables everywhere in the project instead of hardcoding the values. This will help in maintaining the code and also in changing the theme of the app easily.and please apply font-size 1rem to messages and use the colors defined in the variables instead of hardcoding the values. This will help in maintaining the code and also in changing the theme of the app easily.color pallet is already you just need to use it viselly where it will suits more  */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-body,
-button,
-input {
-  font-family: "Josefin Sans", sans-serif;
-}
 
 body {
   max-height: 100vh;

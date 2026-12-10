@@ -23,12 +23,12 @@
 
 .contacts-panel .current-user svg {
   color: #777;
-  font-size: 2rem;
+  font-size: 3.2rem;
 }
 
 .contacts-panel .current-user h2 {
   color: #444;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
 }
 
 .contacts-list {
@@ -58,7 +58,12 @@
 
 .contacts-list .contact svg {
   color: #888;
-  font-size: 2rem;
+  font-size: 2.4rem;
+}
+.contacts-list .contact span {
+  font-size: 1rem;
+  font-weight: 500;
+  font-family: var(--global-font-family);
 }
 
 .contacts-list .contact:hover,
@@ -92,5 +97,24 @@
 @media (max-width: 700px) {
   .contacts-panel {
     border-radius: 0;
+  
+  }
+  .contacts-list{
+    padding: 1rem;
+  }
+  .contacts-panel .current-user h2 {
+    font-size: 1.2rem;
+  }
+  .contacts-panel .current-user svg {
+    font-size: 3.4rem;
+  }
+  .contacts-panel .contact-header {
+    min-height: 5.5rem;
+  }
+  .contacts-list .contact svg {
+    font-size: 3.2rem;
+  }
+  .contacts-list .contact span{
+    font-size: 1.2rem;
   }
 }
