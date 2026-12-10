@@ -26,9 +26,16 @@ app.use("/api/messages", messageRoutes);
 
 const PORT = process.env.PORT || 5000;
 const server = http.createServer(app);
+const allowedOrigins = [
+  "http://localhost:3000",
+  "https://chat-application-delta-gules.vercel.app",
+  "https://chat-application-mehul.netlify.app",
+];
 const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true,
   },
 });
 app.set("io", io);
