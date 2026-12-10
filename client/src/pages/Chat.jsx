@@ -20,9 +20,18 @@ function Chat() {
   const [currentUser, setCurrentUser] = useState(null);
   const [currentChat, setCurrentChat] = useState(null);
   const currentChatRef = useRef(currentChat);
+  const contactsRef = useRef(contacts);
   const [isLoading, setIsLoading] = useState(true);
   const [unreadUsers, setUnreadUsers] = useState([]);
+  const [isNotificationPromptVisible, setIsNotificationPromptVisible] =
+    useState(true);
+  const [notificationPermission, setNotificationPermission] = useState(() =>
+    typeof window !== "undefined" && "Notification" in window
+      ? Notification.permission
+      : "unsupported"
+  );
   currentChatRef.current = currentChat;
+  contactsRef.current = contacts;
 
   useEffect(() => {
     const savedUser = localStorage.getItem("chat-app-user");
@@ -66,6 +75,26 @@ function Chat() {
       setUnreadUsers((prev) =>
         prev.includes(senderId) ? prev : [...prev, senderId]
       );
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        const sender = contactsRef.current.find(
+          (contact) => String(contact._id) === senderId
+        );
+        try {
+          const notification = new Notification(
+            sender?.username || "New message",
+            {
+              body:
+                typeof data.message === "string"
+                  ? data.message
+                  : "You have a new message.",
+            }
+          );
+          notification.onclick = () => window.focus();
+        } catch {
+          toast.error("Could not show a browser notification.");
+        }
+      }
     });
 
     return () => {
@@ -122,9 +151,77 @@ function Chat() {
 
   const handleBackToContacts = () => setCurrentChat(null);
 
+  const handleEnableNotifications = async () => {
+    if (!("Notification" in window)) {
+      setNotificationPermission("unsupported");
+      return;
+    }
+
+    if (Notification.permission === "granted") {
+      setNotificationPermission("granted");
+      setIsNotificationPromptVisible(false);
+      return;
+    }
+
+    if (Notification.permission === "denied") {
+      setNotificationPermission("denied");
+      return;
+    }
+
+    try {
+      const permission = await Notification.requestPermission();
+      setNotificationPermission(permission);
+      if (permission === "granted") {
+        setIsNotificationPromptVisible(false);
+      }
+    } catch {
+      toast.error("Could not request browser notification permission.");
+    }
+  };
+
   return (
     <main className="chat-page">
       <h5>Chat Application</h5>
+      {currentUser && isNotificationPromptVisible && (
+        <aside
+          className="notification-prompt"
+          aria-labelledby="notification-prompt-title"
+          role="dialog"
+        >
+          <div>
+            <h2 id="notification-prompt-title">Message notifications</h2>
+            <p>
+              {notificationPermission === "denied"
+                ? "Notifications are blocked. Change this site's notification permission in your browser settings to enable them."
+                : notificationPermission === "unsupported"
+                  ? "This browser does not support desktop notifications."
+                  : notificationPermission === "granted"
+                    ? "Notifications are allowed. Continue to receive alerts for unread messages."
+                    : "Allow browser notifications to get alerts for unread messages."}
+            </p>
+          </div>
+          <div className="notification-prompt-actions">
+            {notificationPermission !== "denied" &&
+              notificationPermission !== "unsupported" && (
+                <button type="button" onClick={handleEnableNotifications}>
+                  {notificationPermission === "granted"
+                    ? "Continue"
+                    : "Enable notifications"}
+                </button>
+              )}
+            <button
+              className="notification-prompt-dismiss"
+              type="button"
+              onClick={() => setIsNotificationPromptVisible(false)}
+            >
+              {notificationPermission === "denied" ||
+              notificationPermission === "unsupported"
+                ? "Got it"
+                : "Not now"}
+            </button>
+          </div>
+        </aside>
+      )}
       <div className={`chat-layout${currentChat ? " chat-layout--conversation" : ""}`}>
         
         {currentUser ? (

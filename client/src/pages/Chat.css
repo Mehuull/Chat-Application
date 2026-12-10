@@ -15,8 +15,60 @@
   position: absolute;
   top: 0.4rem;
   left: 1.5rem;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Manrope", sans-serif;
   font-optical-sizing: auto;
+}
+
+.notification-prompt {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 10;
+  display: flex;
+  width: min(28rem, calc(100vw - 2rem));
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 0.5rem 1.5rem #0003;
+}
+
+.notification-prompt h2 {
+  margin: 0 0 0.35rem;
+  color: #222;
+  font-size: 1rem;
+}
+
+.notification-prompt p {
+  margin: 0;
+  color: #555;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.notification-prompt-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.notification-prompt-actions button {
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: #3bc1a8;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.notification-prompt-actions .notification-prompt-dismiss {
+  background: transparent;
+  color: #444;
 }
 
 .chat-layout {
@@ -42,6 +94,12 @@
 }
 
 @media (max-width: 700px) {
+  .notification-prompt {
+    top: 0.75rem;
+    right: 0.75rem;
+    align-items: flex-start;
+  }
+
   .chat-page {
     padding: 0;
     min-height: 100dvh;
