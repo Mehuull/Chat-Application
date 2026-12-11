@@ -207,6 +207,7 @@
   flex-shrink: 0;
   color: #64746a;
   font-size: 0.7rem;
+  font-family: var(--global-font-family1);
 }
 
 .chat-messages .message-status {
