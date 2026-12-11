@@ -19,7 +19,6 @@
 
 
 }
-/* //please use the color variables and font variables everywhere in the project instead of hardcoding the values. This will help in maintaining the code and also in changing the theme of the app easily.and please apply font-size 1rem to messages and use the colors defined in the variables instead of hardcoding the values. This will help in maintaining the code and also in changing the theme of the app easily.color pallet is already you just need to use it viselly where it will suits more  */
 * {
   margin: 0;
   padding: 0;
@@ -35,4 +34,12 @@ body {
 
 .Toastify__toast-theme--dark {
   background-color: #00000076 !important;
+}
+
+.error {
+  color: #ff4d4f;
+  font-size: 14px;
+  margin: -16px 0 10px 5px;
+  text-align: left;
+  font-family: var(--global-font-family1);
 }

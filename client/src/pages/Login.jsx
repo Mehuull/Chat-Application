@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
@@ -7,7 +8,13 @@ import { loginRoute } from "../utils/APIroute";
 
 function Login() {
   const navigate = useNavigate();
-  const [values, setValues] = useState({ email: "", password: "" });
+
+  const [values, setValues] = useState({
+    email: "",
+    password: "",
+  });
+
+  const [errors, setErrors] = useState({});
 
   useEffect(() => {
     if (localStorage.getItem("chat-app-user")) {
@@ -15,11 +22,47 @@ function Login() {
     }
   }, [navigate]);
 
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+
+    setValues({ ...values, [name]: value });
+
+    setErrors({ ...errors, [name]: "" });
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!values.email.trim()) {
+      newErrors.email = "Email is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+      newErrors.email = "Please enter a valid email address.";
+    }
+
+    if (!values.password) {
+      newErrors.password = "Password is required.";
+    } else if (values.password.length < 8) {
+      newErrors.password = "Password must be at least 8 characters.";
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (!validateForm()) {
+      return;
+    }
+
     try {
-      const { data } = await axios.post(loginRoute, values);
+      const { data } = await axios.post(loginRoute, {
+        email: values.email.trim(),
+        password: values.password,
+      });
+
       if (!data.status) {
         toast.error(data.msg);
         return;
@@ -27,8 +70,12 @@ function Login() {
 
       localStorage.setItem("chat-app-user", JSON.stringify(data.user));
       navigate("/", { replace: true });
+
     } catch (error) {
-      toast.error(error.response?.data?.msg || "Unable to log in. Please try again.");
+      toast.error(
+        error.response?.data?.msg ||
+        "Unable to log in. Please try again."
+      );
     }
   };
 
@@ -36,27 +83,39 @@ function Login() {
     <AuthForm
       onSubmit={handleSubmit}
       buttonText="Log in"
-      footer={<>Don&apos;t have an account? <Link to="/register">Create one</Link></>}
+      footer={
+        <>
+          Don&apos;t have an account? <Link to="/register">Create one</Link>
+        </>
+      }
     >
+      <h1>Welcome to the Chat App</h1>
+
       <input
         type="email"
         name="email"
-        placeholder="email"
+        placeholder="Email"
         autoComplete="email"
-        required
         value={values.email}
-        onChange={(event) => setValues({ ...values, email: event.target.value })}
+        onChange={handleChange}
       />
+      {errors.email && (
+        <p className="error">{errors.email}</p>
+      )}
+
       <input
         type="password"
         name="password"
         placeholder="Password"
         autoComplete="current-password"
-        required
         value={values.password}
-        onChange={(event) => setValues({ ...values, password: event.target.value })}
+        onChange={handleChange}
       />
+      {errors.password && (
+        <p className="error">{errors.password}</p>
+      )}
     </AuthForm>
   );
 }
-export default Login
+
+export default Login;

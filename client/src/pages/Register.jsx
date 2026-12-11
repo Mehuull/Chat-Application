@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
@@ -7,6 +8,7 @@ import { registerRoute } from "../utils/APIroute";
 
 function Register() {
   const navigate = useNavigate();
+
   const [values, setValues] = useState({
     username: "",
     email: "",
@@ -14,17 +16,62 @@ function Register() {
     confirmPassword: "",
   });
 
+  const [errors, setErrors] = useState({});
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setValues({ ...values, [name]: value });
+
+    setErrors({ ...errors, [name]: "" });
+  };
+
+  // Validate form
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!values.username.trim()) {
+      newErrors.username = "Username is required.";
+    } else if (values.username.trim().length < 3) {
+      newErrors.username = "Username must be at least 3 characters.";
+    } else if (values.username.trim().length > 20) {
+      newErrors.username = "Username cannot exceed 20 characters.";
+    }
+
+    if (!values.email.trim()) {
+      newErrors.email = "Email is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+      newErrors.email = "Please enter a valid email address.";
+    }
+
+    if (!values.password) {
+      newErrors.password = "Password is required.";
+    } else if (values.password.length < 8) {
+      newErrors.password = "Password must be at least 8 characters.";
+    }
+
+    if (!values.confirmPassword) {
+      newErrors.confirmPassword = "Please confirm your password.";
+    } else if (values.password !== values.confirmPassword) {
+      newErrors.confirmPassword = "Passwords do not match.";
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (values.password !== values.confirmPassword) {
-      toast.error("Passwords do not match.");
+
+    if (!validateForm()) {
       return;
     }
 
     try {
       const { data } = await axios.post(registerRoute, {
-        username: values.username,
-        email: values.email,
+        username: values.username.trim(),
+        email: values.email.trim(),
         password: values.password,
       });
 
@@ -35,8 +82,12 @@ function Register() {
 
       localStorage.setItem("chat-app-user", JSON.stringify(data.user));
       navigate("/", { replace: true });
+
     } catch (error) {
-      toast.error(error.response?.data?.msg || "Unable to create your account. Please try again.");
+      toast.error(
+        error.response?.data?.msg ||
+        "Unable to create your account. Please try again."
+      );
     }
   };
 
@@ -44,48 +95,63 @@ function Register() {
     <AuthForm
       onSubmit={handleSubmit}
       buttonText="Create account"
-      footer={<>Already have an account? <Link to="/login">Log in</Link></>}
+      footer={
+        <>
+          Already have an account? <Link to="/login">Log in</Link>
+        </>
+      }
     >
+      <h1>Create an Account</h1>
+
       <input
         type="text"
         name="username"
         placeholder="Username"
         autoComplete="username"
-        minLength={3}
-        maxLength={20}
-        required
         value={values.username}
-        onChange={(event) => setValues({ ...values, username: event.target.value })}
+        onChange={handleChange}
       />
+      {errors.username && (
+        <p className="error">{errors.username}</p>
+      )}
+
       <input
         type="email"
         name="email"
         placeholder="Email"
         autoComplete="email"
-        required
         value={values.email}
-        onChange={(event) => setValues({ ...values, email: event.target.value })}
+        onChange={handleChange}
       />
+      {errors.email && (
+        <p className="error">{errors.email}</p>
+      )}
+
       <input
         type="password"
         name="password"
         placeholder="Password"
         autoComplete="new-password"
-        minLength={8}
-        required
         value={values.password}
-        onChange={(event) => setValues({ ...values, password: event.target.value })}
+        onChange={handleChange}
       />
+      {errors.password && (
+        <p className="error">{errors.password}</p>
+      )}
+
       <input
         type="password"
         name="confirmPassword"
         placeholder="Confirm password"
         autoComplete="new-password"
-        required
         value={values.confirmPassword}
-        onChange={(event) => setValues({ ...values, confirmPassword: event.target.value })}
+        onChange={handleChange}
       />
+      {errors.confirmPassword && (
+        <p className="error">{errors.confirmPassword}</p>
+      )}
     </AuthForm>
   );
 }
-export default Register
+
+export default Register;
