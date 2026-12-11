@@ -160,9 +160,17 @@ const uploadMessageAttachment = async (req, res, next) => {
 
     const supabaseUrl = process.env.SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_KEY;
-    
     const bucket = process.env.SUPABASE_BUCKET_NAME;
-    if (!supabaseUrl || !supabaseKey || !bucket) {
+    const missingStorageConfig = [
+      ["SUPABASE_URL", supabaseUrl],
+      ["SUPABASE_KEY", supabaseKey],
+      ["SUPABASE_BUCKET_NAME", bucket],
+    ]
+      .filter(([, value]) => !value || !value.trim())
+      .map(([name]) => name);
+
+    if (missingStorageConfig.length > 0) {
+      console.error("File uploads are not configured. Missing environment variables:", missingStorageConfig.join(", "));
       return res.status(500).json({ msg: "File uploads are not configured on the server." });
     }
 
