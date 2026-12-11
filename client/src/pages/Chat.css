@@ -15,8 +15,12 @@
   position: absolute;
   top: 0.4rem;
   left: 1.5rem;
-  font-family: "Manrope", sans-serif;
+  font-family: var(--global-font-family2);
   font-optical-sizing: auto;
+}
+.chat-container .chat-header h2 {
+  font-size: 1.4rem;
+  font-family: var(--global-font-family1);
 }
 
 .notification-prompt {
@@ -39,6 +43,7 @@
   margin: 0 0 0.35rem;
   color: #222;
   font-size: 1rem;
+  font-family: var(--global-font-family3);
 }
 
 .notification-prompt p {
@@ -46,6 +51,7 @@
   color: #555;
   font-size: 0.875rem;
   line-height: 1.4;
+  font-family: var(--global-font-family2);
 }
 
 .notification-prompt-actions {
@@ -64,6 +70,7 @@
   cursor: pointer;
   font: inherit;
   font-size: 0.85rem;
+  font-family: var(--global-font-family2);
 }
 
 .notification-prompt-actions .notification-prompt-dismiss {

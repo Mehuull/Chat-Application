@@ -26,9 +26,9 @@
   font-size: 2.8rem;
 }
 
-.chat-container .chat-header h2 {
+/* .chat-container .chat-header h2 {
   font-size: 1.1rem;
-}
+} */
 
 .chat-container .chat-actions {
   position: relative;
@@ -78,6 +78,8 @@
   color: #222;
   text-align: left;
   cursor: pointer;
+    font-family: var(--global-font-family1);
+    font-size: 0.875rem;
 }
 
 .chat-container .chat-menu button:hover:not(:disabled) {
@@ -151,6 +153,8 @@
 .chat-messages .message p {
   margin: 0;
   white-space: pre-wrap;
+  font-family: var(--global-font-family1);
+  font-size: 1.1rem;
 }
 
 .chat-messages .message-select {
@@ -226,13 +230,20 @@
   font-size: 0.8rem;
   box-shadow: 0 1px 2px #00000020;
 }
+.chat-messages .date-divider span {
+  font-size: 0.8rem;
+  font-family: var(--global-font-family1);
+}
 
 .chat-messages .message.sent {
   background: #dcf8c6;
+  border-bottom-right-radius: 0;
 }
 
 .chat-messages .message.received {
   background: white;
+    border-top-left-radius: 0;
+
 }
 
 @media (max-width: 700px) {

@@ -7,8 +7,11 @@
   padding: 1rem;
   color: #005461;
   text-align: center;
+    font-family: var(--global-font-family2);
+
 }
 
 .no-selected-contact p {
   color: #555;
+  font-family: var(--global-font-family1);
 }
