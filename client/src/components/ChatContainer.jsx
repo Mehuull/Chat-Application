@@ -290,9 +290,6 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
     } else {
       setIsSelectingMessages(true);
     }
-    // setEditingMessageId(null);
-    // setEditDraft("");
-    // setIsMenuOpen(false);
   };
 
   const toggleMessageSelection = (messageId) => {
