@@ -1,9 +1,24 @@
 const mongoose = require("mongoose");
 
+const AttachmentSchema = mongoose.Schema(
+  {
+    type: {
+      type: String,
+      enum: ["image", "file"],
+      required: true,
+    },
+    url: { type: String, required: true },
+    name: { type: String, required: true },
+    mimeType: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const MessageSchema = mongoose.Schema(
   {
     message: {
-      text: { type: String, required: true },
+      text: { type: String, default: "" },
+      attachment: { type: AttachmentSchema, default: undefined },
     },
     reciever: {
       type: mongoose.Schema.Types.ObjectId,

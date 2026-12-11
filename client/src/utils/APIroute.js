@@ -6,6 +6,7 @@ export const allUsersRoute = `${APP_HOST}/api/auth/allusers`
 
 //message routes :
 export const sendMessageRoute = `${APP_HOST}/api/messages/addmessage`
+export const uploadMessageAttachmentRoute = `${APP_HOST}/api/messages/upload`
 export const getMessageRoute = `${APP_HOST}/api/messages/getmessage`
 export const unreadSendersRoute = `${APP_HOST}/api/messages/unread`
 export const markMessagesReadRoute = `${APP_HOST}/api/messages/read`

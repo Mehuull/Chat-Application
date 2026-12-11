@@ -1,7 +1,25 @@
 const Messages = require("../models/messageModel");
 const mongoose = require("mongoose");
+const { randomUUID } = require("crypto");
 
 const DELETED_MESSAGE_TEXT = "This message has been deleted.";
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = {
+  image: {
+    ".jpg": ["image/jpeg"],
+    ".jpeg": ["image/jpeg"],
+    ".png": ["image/png"],
+    ".gif": ["image/gif"],
+  },
+  file: {
+    ".pdf": ["application/pdf"],
+    ".doc": ["application/msword"],
+    ".docx": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+    ".txt": ["text/plain"],
+    ".csv": ["text/csv", "application/vnd.ms-excel", "application/csv"],
+  },
+};
 
 const getUnreadSenders = async (req, res, next) => {
   try {
@@ -68,6 +86,7 @@ const getMessages = async (req, res, next) => {
       _id: message._id,
       fromSelf: message.sender.toString() === from,
       message: message.isDeleted ? DELETED_MESSAGE_TEXT : message.message.text,
+      attachment: message.isDeleted ? null : message.message.attachment || null,
       createdAt: message.createdAt,
       isRead: message.isRead,
       isDeleted: message.isDeleted,
@@ -93,6 +112,91 @@ const addMessage = async (req, res, next) => {
 
     return res.status(201).json({
       _id: data._id,
+      createdAt: data.createdAt,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const uploadMessageAttachment = async (req, res, next) => {
+  try {
+    const from = req.headers["x-chat-from"];
+    const to = req.headers["x-chat-to"];
+    const type = req.headers["x-chat-type"];
+    const mimeType = req.headers["x-file-mime"];
+    const encodedName = req.headers["x-file-name"];
+    let name;
+
+    try {
+      name = decodeURIComponent(encodedName || "");
+    } catch (error) {
+      return res.status(400).json({ msg: "The file name is invalid." });
+    }
+
+    if (
+      !mongoose.isValidObjectId(from) ||
+      !mongoose.isValidObjectId(to) ||
+      !["image", "file"].includes(type) ||
+      !Buffer.isBuffer(req.body) ||
+      req.body.length === 0 ||
+      !name
+    ) {
+      return res.status(400).json({ msg: "A valid file, sender, and recipient are required." });
+    }
+
+    const extension = name.slice(name.lastIndexOf(".")).toLowerCase();
+    const allowedMimeTypes = ALLOWED_MIME_TYPES[type][extension];
+    if (!allowedMimeTypes || !allowedMimeTypes.includes(mimeType)) {
+      return res.status(400).json({ msg: "This file type is not allowed." });
+    }
+
+    const maxSize = type === "image" ? MAX_IMAGE_SIZE : MAX_FILE_SIZE;
+    if (req.body.length > maxSize) {
+      return res.status(400).json({
+        msg: type === "image" ? "Images must be 5 MB or smaller." : "Files must be 10 MB or smaller.",
+      });
+    }
+
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_KEY;
+    
+    const bucket = process.env.SUPABASE_BUCKET_NAME;
+    if (!supabaseUrl || !supabaseKey || !bucket) {
+      return res.status(500).json({ msg: "File uploads are not configured on the server." });
+    }
+
+    const folder = type === "image" ? "chatimages" : "chatfiles";
+    const storageName = `${randomUUID()}${extension}`;
+    const storageUrl = `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/${encodeURIComponent(bucket)}/${folder}/${storageName}`;
+    const storageResponse = await fetch(storageUrl, {
+      method: "POST",
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+        "Content-Type": mimeType,
+        "x-upsert": "false",
+      },
+      body: req.body,
+    });
+
+    if (!storageResponse.ok) {
+      console.error("Supabase storage upload failed with status:", storageResponse.status);
+      return res.status(502).json({ msg: "The file could not be uploaded. Please try again." });
+    }
+
+    const publicUrl = `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${encodeURIComponent(bucket)}/${folder}/${storageName}`;
+    const attachment = { type, url: publicUrl, name, mimeType };
+    const data = await Messages.create({
+      message: { text: "", attachment },
+      sender: from,
+      reciever: to,
+    });
+
+    return res.status(201).json({
+      _id: data._id,
+      message: "",
+      attachment,
       createdAt: data.createdAt,
     });
   } catch (error) {
@@ -198,6 +302,7 @@ module.exports = {
   markMessagesRead,
   getMessages,
   addMessage,
+  uploadMessageAttachment,
   editMessage,
   deleteMessages,
 };

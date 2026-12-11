@@ -5,10 +5,17 @@ const {
   getMessages,
   getUnreadSenders,
   markMessagesRead,
+  uploadMessageAttachment,
 } = require("../controllers/messageController");
-const router = require("express").Router();
+const express = require("express");
+const router = express.Router();
 
 router.post("/addmessage/", addMessage);
+router.post(
+  "/upload",
+  express.raw({ type: "application/octet-stream", limit: "10mb" }),
+  uploadMessageAttachment
+);
 router.post("/getmessage/", getMessages);
 router.patch("/edit", editMessage);
 router.patch("/delete", deleteMessages);

@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import {
+  MdInsertDriveFile,
+} from "react-icons/md";
+import {
   IoArrowBack,
   IoEllipsisVertical,
   IoPersonCircle,
@@ -11,6 +14,7 @@ import {
   getMessageRoute,
   markMessagesReadRoute,
   sendMessageRoute,
+  uploadMessageAttachmentRoute,
   editMessageRoute,
   deleteMessagesRoute,
 } from "../utils/APIroute";
@@ -24,6 +28,8 @@ const formatMessageTime = (createdAt) =>
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(createdAt));
+
+const getFileExtension = (name) => name.split(".").pop()?.toUpperCase() || "FILE";
 
 const formatMessageDate = (createdAt) => {
   const date = new Date(createdAt);
@@ -58,12 +64,14 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editDraft, setEditDraft] = useState("");
   const [isMutating, setIsMutating] = useState(false);
+  const [previewImage, setPreviewImage] = useState(null);
   const selectedMessages = messages.filter((message) =>
     selectedMessageIds.includes(String(message._id))
   );
   const canEditSelected =
     selectedMessages.length === 1 &&
     selectedMessages[0].fromSelf &&
+    !selectedMessages[0].attachment &&
     !selectedMessages[0].isDeleted &&
     !isMutating;
   const canDeleteSelected =
@@ -77,6 +85,7 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
     setSelectedMessageIds([]);
     setEditingMessageId(null);
     setEditDraft("");
+    setPreviewImage(null);
   }, [currentChat._id]);
 
   useEffect(() => {
@@ -134,6 +143,7 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
           _id: data._id,
           fromSelf: false,
           message: data.message,
+          attachment: data.attachment || null,
           createdAt: data.createdAt,
           isRead: false,
         },
@@ -218,6 +228,7 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
           _id: data._id,
           fromSelf: true,
           message,
+          attachment: null,
           createdAt: data.createdAt,
           isRead: false,
         },
@@ -234,6 +245,40 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
       return true;
     } catch (error) {
       toast.error(error.response?.data?.msg || "Your message could not be sent.");
+      return false;
+    }
+  };
+
+  const handleUploadAttachment = async (file, type) => {
+    try {
+      const { data } = await axios.post(uploadMessageAttachmentRoute, file, {
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "x-chat-from": currentUser._id,
+          "x-chat-to": currentChat._id,
+          "x-chat-type": type,
+          "x-file-name": encodeURIComponent(file.name),
+          "x-file-mime": file.type,
+        },
+      });
+
+      const newMessage = {
+        _id: data._id,
+        fromSelf: true,
+        message: data.message,
+        attachment: data.attachment,
+        createdAt: data.createdAt,
+        isRead: false,
+      };
+      setMessages((previousMessages) => [...previousMessages, newMessage]);
+      socket.current?.emit("send-msg", {
+        ...newMessage,
+        from: currentUser._id,
+        to: currentChat._id,
+      });
+      return true;
+    } catch (error) {
+      toast.error(error.response?.data?.msg || "Your attachment could not be sent.");
       return false;
     }
   };
@@ -404,7 +449,7 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
                 <div
                   className={`message ${message.fromSelf ? "sent" : "received"} ${
                     message.isDeleted ? "deleted" : ""
-                  }`}
+                  } ${message.attachment ? `${message.attachment.type}-message` : ""}`}
                 >
                   {editingMessageId === String(message._id) ? (
                     <div className="message-edit">
@@ -432,20 +477,55 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
                       </div>
                     </div>
                   ) : (
-                    <p>{message.isDeleted ? DELETED_MESSAGE_TEXT : message.message}</p>
+                    <>
+                      {(message.isDeleted || message.message) && (
+                        <p>{message.isDeleted ? DELETED_MESSAGE_TEXT : message.message}</p>
+                      )}
+                      {!message.isDeleted && message.attachment?.type === "image" && (
+                        <button
+                          className="message-image-trigger"
+                          type="button"
+                          onClick={() => setPreviewImage(message.attachment)}
+                          aria-label={`View image ${message.attachment.name}`}
+                        >
+                          <img src={message.attachment.url} alt={message.attachment.name} />
+                        </button>
+                      )}
+                      {!message.isDeleted && message.attachment?.type === "file" && (
+                        <a
+                          className="message-file-link"
+                          href={`${message.attachment.url}?download=${encodeURIComponent(message.attachment.name)}`}
+                          download={message.attachment.name}
+                          title={message.attachment.name}
+                        >
+                          <span className="message-file-icon" aria-hidden="true">
+                            <MdInsertDriveFile />
+                            <span>{getFileExtension(message.attachment.name)}</span>
+                          </span>
+                          <span className="message-file-details">
+                            <span className="message-file-name">{message.attachment.name}</span>
+                            <span className="message-file-description">
+                              {getFileExtension(message.attachment.name)} file
+                            </span>
+                          </span>
+                        </a>
+                      )}
+                    </>
                   )}
-                  <time dateTime={message.createdAt}>
-                    {formatMessageTime(message.createdAt)}
-                  </time>
-                  {message.fromSelf && !message.isDeleted && (
-                    <span
-                      className={`message-status ${message.isRead ? "read" : ""}`}
-                      aria-label={message.isRead ? "Seen" : "Sent"}
-                      title={message.isRead ? "Seen" : "Sent"}
-                    >
-                      {message.isRead ? <BiCheckDouble /> : <BiCheck />}
-                    </span>
-                  )}
+                  <div className="message-meta">
+                    <time dateTime={message.createdAt}>
+                      {formatMessageTime(message.createdAt)}
+                    </time>
+                    {message.fromSelf && !message.isDeleted && (
+                      <span
+                        className={`message-status ${message.isRead ? "read" : ""}`}
+                        aria-label={message.isRead ? "Seen" : "Sent"}
+                        title={message.isRead ? "Seen" : "Sent"}
+                      >
+                        {message.isRead ? <BiCheckDouble /> : <BiCheck />}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </React.Fragment>
@@ -453,7 +533,32 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
         })}
         <div ref={bottomOfMessages} />
       </div>
-      <ChatInput sendMessage={handleSend} />
+      <ChatInput sendMessage={handleSend} uploadAttachment={handleUploadAttachment} />
+      {previewImage && (
+        <div
+          className="image-preview-backdrop"
+          role="presentation"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div
+            className="image-preview"
+            role="dialog"
+            aria-modal="true"
+            aria-label={previewImage.name}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              className="image-preview__close"
+              type="button"
+              aria-label="Close image"
+              onClick={() => setPreviewImage(null)}
+            >
+              ×
+            </button>
+            <img src={previewImage.url} alt={previewImage.name} />
+          </div>
+        </div>
+      )}
     </section>
   );
 }

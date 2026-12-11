@@ -55,6 +55,28 @@
   margin: 3.4px;
 }
 
+.chat-input__form .chat-input__attachment {
+  width: 2rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  margin: 0 0 0 0.6rem;
+  background: transparent;
+}
+
+.chat-input__form .chat-input__attachment svg {
+  color: #0c7779;
+  font-size: 1.8rem;
+}
+
+.chat-input__form .chat-input__attachment:disabled {
+  background: transparent;
+}
+
+.chat-input__form .chat-input__send {
+  width: 4rem;
+  flex: 0 0 4rem;
+}
+
 .chat-input__form button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -70,6 +92,84 @@
   bottom: 4.5rem;
   left: 1rem;
   z-index: 1;
+}
+
+.chat-input__file-picker {
+  display: none;
+}
+
+.image-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: #00000080;
+}
+
+.attachment-options-container {
+  position: absolute;
+  bottom: 4.5rem;
+  left: 1rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.75rem;
+  background: white;
+  box-shadow: 0 2px 8px #00000030;
+}
+
+.attachment-option {
+  display: flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: #0c7779;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.attachment-option:hover,
+.attachment-option:focus-visible {
+  background: #ededea;
+}
+
+.image-preview__close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #333;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.chat-input__uploading {
+  position: absolute;
+  right: 1rem;
+  bottom: 4.5rem;
+  z-index: 2;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.4rem;
+  background: white;
+  color: #333;
+  box-shadow: 0 1px 5px #00000030;
+  font-size: 0.85rem;
 }
 
 @media (max-width: 1080px) {
