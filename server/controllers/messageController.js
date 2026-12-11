@@ -161,7 +161,7 @@ const uploadMessageAttachment = async (req, res, next) => {
     const supabaseUrl = process.env.SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_KEY;
     
-    const bucket = process.env.SUPABASE_BUCKET_NAME;
+    const bucket = tourimages;
     if (!supabaseUrl || !supabaseKey || !bucket) {
       return res.status(500).json({ msg: "File uploads are not configured on the server." });
     }
