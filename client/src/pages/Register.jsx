@@ -38,9 +38,9 @@ function Register() {
       newErrors.username = "Username is required.";
     } else if (username.length < 3 || username.length > 20) {
       newErrors.username = "Username must be between 3 and 20 characters.";
-    } else if (!/^(?=.*[A-Za-z])[A-Za-z0-9._-]+$/.test(username)) {
+    } else if (!/^(?=.*[A-Za-z])[A-Za-z0-9._ -]+$/.test(username)) {
       newErrors.username =
-        "Username must include a letter and use only letters, numbers, '.', '_' or '-'.";
+        "Use letters and spaces, or combine them with numbers, periods, underscores, or hyphens. Include at least one letter.";
     }
 
     if (!email) {
@@ -83,7 +83,14 @@ function Register() {
       });
 
       if (!data.status) {
-        toast.error(data.msg);
+        if (data.field === "username") {
+          setErrors((previousErrors) => ({
+            ...previousErrors,
+            username: data.msg || "Username already in use.",
+          }));
+        } else {
+          toast.error(data.msg);
+        }
         return;
       }
 
@@ -91,8 +98,23 @@ function Register() {
       navigate("/", { replace: true });
 
     } catch (error) {
+      const response = error.response?.data;
+      if (
+        error.response?.status === 409 &&
+        (
+          response?.field === "username" ||
+          /^username already in use/i.test(response?.msg || "")
+        )
+      ) {
+        setErrors((previousErrors) => ({
+          ...previousErrors,
+          username: response?.msg || "Username already in use.",
+        }));
+        return;
+      }
+
       toast.error(
-        error.response?.data?.msg ||
+        response?.msg ||
         "Unable to create your account. Please try again."
       );
     }

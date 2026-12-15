@@ -1,7 +1,7 @@
 const User = require("../models/userModel");
 const bcrypt = require("bcryptjs");
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const usernamePattern = /^(?=.*[A-Za-z])[A-Za-z0-9._-]{3,20}$/;
+const usernamePattern = /^(?=.*[A-Za-z])[A-Za-z0-9._ -]{3,20}$/;
 
 const getPublicUser = (user) => ({
   _id: user._id,
@@ -65,7 +65,7 @@ const register = async (req, res, next) => {
     const cleanEmail = email.trim().toLowerCase();
     if (!usernamePattern.test(cleanUsername)) {
       return res.status(400).json({
-        msg: "Username must be 3-20 characters, include a letter, and use only letters, numbers, '.', '_' or '-'.",
+        msg: "Username must be 3-20 characters, include a letter, and use only letters, spaces, numbers, '.', '_' or '-'.",
       });
     }
     if (cleanEmail.length > 50 || !emailPattern.test(cleanEmail)) {
@@ -77,12 +77,20 @@ const register = async (req, res, next) => {
 
     const usernameCheck = await User.findOne({ username: cleanUsername });
     if (usernameCheck) {
-      return res.status(409).json({ msg: "Username already in use.", status: false });
+      return res.status(409).json({
+        msg: "Username already in use.",
+        field: "username",
+        status: false,
+      });
     }
 
     const emailCheck = await User.findOne({ email: cleanEmail });
     if (emailCheck) {
-      return res.status(409).json({ msg: "Email already in use.", status: false });
+      return res.status(409).json({
+        msg: "Email already in use.",
+        field: "email",
+        status: false,
+      });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -94,7 +102,20 @@ const register = async (req, res, next) => {
     return res.status(201).json({ status: true, user: getPublicUser(user) });
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).json({ msg: "Username or email is already in use.", status: false });
+      const field = error.keyPattern?.username
+        ? "username"
+        : error.keyPattern?.email
+          ? "email"
+          : null;
+      return res.status(409).json({
+        msg: field === "username"
+          ? "Username already in use."
+          : field === "email"
+            ? "Email already in use."
+            : "Username or email is already in use.",
+        ...(field && { field }),
+        status: false,
+      });
     }
     next(error);
   }
