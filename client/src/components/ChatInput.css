@@ -109,6 +109,112 @@
   background: #00000080;
 }
 
+.attachment-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: #00000080;
+}
+
+.attachment-preview {
+  display: flex;
+  width: min(100%, 42rem);
+  max-height: 90vh;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  overflow: auto;
+  border-radius: 0.75rem;
+  background: white;
+  box-shadow: 0 4px 20px #00000040;
+}
+
+.attachment-preview h2 {
+  margin: 0;
+  color: #222;
+  font-size: 1.25rem;
+  font-family: var(--global-font-family1);
+}
+
+.attachment-preview__image {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  align-self: center;
+  object-fit: contain;
+}
+
+.attachment-preview__document {
+  width: 100%;
+  height: min(60vh, 40rem);
+  border: 1px solid #ddd;
+}
+
+.attachment-preview__file {
+  display: flex;
+  min-height: 8rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  background: #f3f5f4;
+  color: #333;
+  overflow-wrap: anywhere;
+}
+.attachment-preview__file span{
+  font-family: var(--global-font-family1);
+}
+.attachment-preview__file svg {
+  flex: 0 0 auto;
+  color: #0c7779;
+  font-size: 2rem;
+}
+
+.attachment-preview__details {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #555;
+  font-size: 0.9rem;
+    font-family: var(--global-font-family2);
+
+}
+
+.attachment-preview__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.attachment-preview__actions button {
+  min-width: 6rem;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  font: inherit;
+  font-family: var(--global-font-family1);
+}
+
+.attachment-preview__actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.attachment-preview__cancel {
+  background: #e8e8e8;
+  color: #333;
+}
+
+.attachment-preview__send {
+  background: #0c7779;
+  color: white;
+}
+
 .attachment-options-container {
   position: absolute;
   bottom: 4.5rem;

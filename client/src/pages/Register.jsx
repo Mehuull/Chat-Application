@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 import AuthForm from "../components/AuthForm";
 import { registerRoute } from "../utils/APIroute";
 
@@ -17,6 +18,8 @@ function Register() {
   });
 
   const [errors, setErrors] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -26,21 +29,25 @@ function Register() {
     setErrors({ ...errors, [name]: "" });
   };
 
-  // Validate form
   const validateForm = () => {
     const newErrors = {};
+    const username = values.username.trim();
+    const email = values.email.trim();
 
-    if (!values.username.trim()) {
+    if (!username) {
       newErrors.username = "Username is required.";
-    } else if (values.username.trim().length < 3) {
-      newErrors.username = "Username must be at least 3 characters.";
-    } else if (values.username.trim().length > 20) {
-      newErrors.username = "Username cannot exceed 20 characters.";
+    } else if (username.length < 3 || username.length > 20) {
+      newErrors.username = "Username must be between 3 and 20 characters.";
+    } else if (!/^(?=.*[A-Za-z])[A-Za-z0-9._-]+$/.test(username)) {
+      newErrors.username =
+        "Username must include a letter and use only letters, numbers, '.', '_' or '-'.";
     }
 
-    if (!values.email.trim()) {
+    if (!email) {
       newErrors.email = "Email is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+    } else if (email.length > 50) {
+      newErrors.email = "Email cannot exceed 50 characters.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       newErrors.email = "Please enter a valid email address.";
     }
 
@@ -104,51 +111,88 @@ function Register() {
       <h1>Create an Account</h1>
 
       <input
+        id="register-username"
         type="text"
         name="username"
         placeholder="Username"
         autoComplete="username"
+        minLength={3}
+        maxLength={20}
         value={values.username}
         onChange={handleChange}
+        aria-invalid={Boolean(errors.username)}
+        aria-describedby={errors.username ? "register-username-error" : undefined}
       />
       {errors.username && (
-        <p className="error">{errors.username}</p>
+        <p className="error" id="register-username-error">{errors.username}</p>
       )}
 
       <input
+        id="register-email"
         type="email"
         name="email"
         placeholder="Email"
         autoComplete="email"
+        maxLength={50}
         value={values.email}
         onChange={handleChange}
+        aria-invalid={Boolean(errors.email)}
+        aria-describedby={errors.email ? "register-email-error" : undefined}
       />
       {errors.email && (
-        <p className="error">{errors.email}</p>
+        <p className="error" id="register-email-error">{errors.email}</p>
       )}
 
-      <input
-        type="password"
-        name="password"
-        placeholder="Password"
-        autoComplete="new-password"
-        value={values.password}
-        onChange={handleChange}
-      />
+      <div className="password-field">
+        <input
+          id="register-password"
+          type={showPassword ? "text" : "password"}
+          name="password"
+          placeholder="Password"
+          autoComplete="new-password"
+          value={values.password}
+          onChange={handleChange}
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={errors.password ? "register-password-error" : undefined}
+        />
+        <button
+          className="password-visibility"
+          type="button"
+          onClick={() => setShowPassword((visible) => !visible)}
+          aria-label={showPassword ? "Hide password" : "Show password"}
+          aria-pressed={showPassword}
+        >
+          {showPassword ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
+        </button>
+      </div>
       {errors.password && (
-        <p className="error">{errors.password}</p>
+        <p className="error" id="register-password-error">{errors.password}</p>
       )}
 
-      <input
-        type="password"
-        name="confirmPassword"
-        placeholder="Confirm password"
-        autoComplete="new-password"
-        value={values.confirmPassword}
-        onChange={handleChange}
-      />
+      <div className="password-field">
+        <input
+          id="register-confirm-password"
+          type={showConfirmPassword ? "text" : "password"}
+          name="confirmPassword"
+          placeholder="Confirm password"
+          autoComplete="new-password"
+          value={values.confirmPassword}
+          onChange={handleChange}
+          aria-invalid={Boolean(errors.confirmPassword)}
+          aria-describedby={errors.confirmPassword ? "register-confirm-password-error" : undefined}
+        />
+        <button
+          className="password-visibility"
+          type="button"
+          onClick={() => setShowConfirmPassword((visible) => !visible)}
+          aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+          aria-pressed={showConfirmPassword}
+        >
+          {showConfirmPassword ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
+        </button>
+      </div>
       {errors.confirmPassword && (
-        <p className="error">{errors.confirmPassword}</p>
+        <p className="error" id="register-confirm-password-error">{errors.confirmPassword}</p>
       )}
     </AuthForm>
   );

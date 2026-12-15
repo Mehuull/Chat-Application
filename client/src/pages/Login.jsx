@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 import AuthForm from "../components/AuthForm";
 import { loginRoute } from "../utils/APIroute";
 
@@ -15,6 +16,7 @@ function Login() {
   });
 
   const [errors, setErrors] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     if (localStorage.getItem("chat-app-user")) {
@@ -35,7 +37,7 @@ function Login() {
 
     if (!values.email.trim()) {
       newErrors.email = "Email is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
       newErrors.email = "Please enter a valid email address.";
     }
 
@@ -92,27 +94,45 @@ function Login() {
       <h1>Welcome to the Chat App</h1>
 
       <input
+        id="login-email"
         type="email"
         name="email"
         placeholder="Email"
         autoComplete="email"
+        maxLength={50}
         value={values.email}
         onChange={handleChange}
+        aria-invalid={Boolean(errors.email)}
+        aria-describedby={errors.email ? "login-email-error" : undefined}
       />
       {errors.email && (
-        <p className="error">{errors.email}</p>
+        <p className="error" id="login-email-error">{errors.email}</p>
       )}
 
-      <input
-        type="password"
-        name="password"
-        placeholder="Password"
-        autoComplete="current-password"
-        value={values.password}
-        onChange={handleChange}
-      />
+      <div className="password-field">
+        <input
+          id="login-password"
+          type={showPassword ? "text" : "password"}
+          name="password"
+          placeholder="Password"
+          autoComplete="current-password"
+          value={values.password}
+          onChange={handleChange}
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={errors.password ? "login-password-error" : undefined}
+        />
+        <button
+          className="password-visibility"
+          type="button"
+          onClick={() => setShowPassword((visible) => !visible)}
+          aria-label={showPassword ? "Hide password" : "Show password"}
+          aria-pressed={showPassword}
+        >
+          {showPassword ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
+        </button>
+      </div>
       {errors.password && (
-        <p className="error">{errors.password}</p>
+        <p className="error" id="login-password-error">{errors.password}</p>
       )}
     </AuthForm>
   );

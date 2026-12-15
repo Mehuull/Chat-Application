@@ -530,7 +530,11 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
         })}
         <div ref={bottomOfMessages} />
       </div>
-      <ChatInput sendMessage={handleSend} uploadAttachment={handleUploadAttachment} />
+      <ChatInput
+        key={currentChat._id}
+        sendMessage={handleSend}
+        uploadAttachment={handleUploadAttachment}
+      />
       {previewImage && (
         <div
           className="image-preview-backdrop"

@@ -11,8 +11,17 @@ export default function ChatInput(props) {
     const [showPicker, setShowPicker] = useState(false);
     const [showAttachmentOptions, setShowAttachmentOptions] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
+    const [pendingAttachment, setPendingAttachment] = useState(null);
     const imageInput = useRef(null);
     const fileInput = useRef(null);
+    const pendingAttachmentRef = useRef(null);
+
+    React.useEffect(() => () => {
+        const previewUrl = pendingAttachmentRef.current?.previewUrl;
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+        }
+    }, []);
 
     const sendChat = async (e)=>{
         e.preventDefault();
@@ -24,6 +33,14 @@ export default function ChatInput(props) {
             }
         }
     }
+
+    const clearPendingAttachment = () => {
+        if (pendingAttachmentRef.current?.previewUrl) {
+            URL.revokeObjectURL(pendingAttachmentRef.current.previewUrl);
+        }
+        pendingAttachmentRef.current = null;
+        setPendingAttachment(null);
+    };
 
     const selectAttachmentType = (type) => {
         setShowAttachmentOptions(false);
@@ -43,9 +60,24 @@ export default function ChatInput(props) {
             return;
         }
 
+        const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+        const previewUrl = type === "image" || isPdf ? URL.createObjectURL(file) : null;
+        const attachment = { file, type, previewUrl, isPdf };
+        pendingAttachmentRef.current = attachment;
+        setPendingAttachment(attachment);
+    };
+
+    const sendAttachment = async () => {
+        if (!pendingAttachment || isUploading) {
+            return;
+        }
+
         setIsUploading(true);
         try {
-            await props.uploadAttachment(file, type);
+            const sent = await props.uploadAttachment(pendingAttachment.file, pendingAttachment.type);
+            if (sent) {
+                clearPendingAttachment();
+            }
         } finally {
             setIsUploading(false);
         }
@@ -82,6 +114,59 @@ export default function ChatInput(props) {
             </button>
         </div>
       )}
+      {pendingAttachment && (
+        <div className="attachment-preview-backdrop">
+          <section
+            className="attachment-preview"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="attachment-preview-title"
+          >
+            <h2 id="attachment-preview-title">Review attachment</h2>
+            {pendingAttachment.type === "image" && (
+              <img
+                className="attachment-preview__image"
+                src={pendingAttachment.previewUrl}
+                alt={`Preview of ${pendingAttachment.file.name}`}
+              />
+            )}
+            {pendingAttachment.isPdf && (
+              <iframe
+                className="attachment-preview__document"
+                src={pendingAttachment.previewUrl}
+                title={`Preview of ${pendingAttachment.file.name}`}
+              />
+            )}
+            {pendingAttachment.type === "file" && !pendingAttachment.isPdf && (
+              <div className="attachment-preview__file">
+                <MdInsertDriveFile aria-hidden="true" />
+                <span>{pendingAttachment.file.name}</span>
+              </div>
+            )}
+            <p className="attachment-preview__details">
+              {pendingAttachment.file.name} · {(pendingAttachment.file.size / (1024 * 1024)).toFixed(2)} MB
+            </p>
+            <div className="attachment-preview__actions">
+              <button
+                type="button"
+                className="attachment-preview__cancel"
+                disabled={isUploading}
+                onClick={clearPendingAttachment}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="attachment-preview__send"
+                disabled={isUploading}
+                onClick={sendAttachment}
+              >
+                {isUploading ? "Sending..." : "Send"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       <input
         ref={imageInput}
         className="chat-input__file-picker"
@@ -102,7 +187,7 @@ export default function ChatInput(props) {
                     className="chat-input__attachment"
                     type="button"
                     aria-label="Add attachment"
-                    disabled={isUploading}
+                    disabled={isUploading || Boolean(pendingAttachment)}
                     onClick={() => {
                         setShowPicker(false);
                         setShowAttachmentOptions((isOpen) => !isOpen);

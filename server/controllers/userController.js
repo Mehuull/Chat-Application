@@ -1,5 +1,7 @@
 const User = require("../models/userModel");
 const bcrypt = require("bcryptjs");
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const usernamePattern = /^(?=.*[A-Za-z])[A-Za-z0-9._-]{3,20}$/;
 
 const getPublicUser = (user) => ({
   _id: user._id,
@@ -10,11 +12,23 @@ const getPublicUser = (user) => ({
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    if (typeof password !== "string" || !email.trim() || !password) {
-      return res.status(400).json({ msg: "email and password are required." });
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
+      return res.status(400).json({ msg: "Email and password are required." });
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    if (!emailPattern.test(cleanEmail) || cleanEmail.length > 50) {
+      return res.status(400).json({ msg: "Please enter a valid email address." });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ msg: "Password must be at least 8 characters." });
     }
 
-    const user = await User.findOne({ email: email.trim() });
+    const user = await User.findOne({ email: cleanEmail });
     if (!user) {
       return res.status(401).json({ msg: "Incorrect email or password.", status: false });
     }
@@ -49,8 +63,16 @@ const register = async (req, res, next) => {
     }
     const cleanUsername = username.trim();
     const cleanEmail = email.trim().toLowerCase();
-    if (cleanUsername.length < 3 || password.length < 8) {
-      return res.status(400).json({ msg: "Use a username with at least 3 characters and a password with at least 8 characters." });
+    if (!usernamePattern.test(cleanUsername)) {
+      return res.status(400).json({
+        msg: "Username must be 3-20 characters, include a letter, and use only letters, numbers, '.', '_' or '-'.",
+      });
+    }
+    if (cleanEmail.length > 50 || !emailPattern.test(cleanEmail)) {
+      return res.status(400).json({ msg: "Please enter a valid email address." });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ msg: "Password must be at least 8 characters." });
     }
 
     const usernameCheck = await User.findOne({ username: cleanUsername });
