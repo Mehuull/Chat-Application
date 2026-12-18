@@ -1,5 +1,6 @@
 const User = require("../models/userModel");
 const bcrypt = require("bcryptjs");
+const { OAuth2Client } = require("google-auth-library");
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const usernamePattern = /^(?=.*[A-Za-z])[A-Za-z0-9._ -]{3,20}$/;
 
@@ -33,10 +34,11 @@ const login = async (req, res, next) => {
       return res.status(401).json({ msg: "Incorrect email or password.", status: false });
     }
 
+    if (typeof user.password !== "string") {
+      return res.status(401).json({ msg: "Incorrect email or password.", status: false });
+    }
+
     const isPasswordValid = await bcrypt.compare(password, user.password);
-    // console.log("Password valid:", isPasswordValid); 
-    // console.log("password:", password); 
-    // console.log("user.password:", user.password); 
 
     if (!isPasswordValid) {
       return res.status(401).json({ msg: "Incorrect username or password.", status: false });
@@ -45,6 +47,162 @@ const login = async (req, res, next) => {
     return res.json({ status: true, user: getPublicUser(user) });
   } catch (error) {
     next(error);
+  }
+};
+
+const getGoogleConfig = (req, res) => {
+  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+    return res.status(503).json({ msg: "Google sign-in is not configured." });
+  }
+  return res.json({ clientId: process.env.GOOGLE_CLIENT_ID });
+};
+
+const googleAuthError = (status, message) => {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+};
+
+const linkGoogleAccount = async (user, googleId) => {
+  if (user.googleId && user.googleId !== googleId) {
+    throw googleAuthError(409, "This email is linked to a different Google account.");
+  }
+
+  user.googleId = googleId;
+  try {
+    await user.save();
+    return user;
+  } catch (error) {
+    if (error.code !== 11000) {
+      throw error;
+    }
+
+    const linkedUser = await User.findOne({ googleId });
+    if (linkedUser) {
+      return linkedUser;
+    }
+    throw googleAuthError(409, "This email is linked to a different Google account.");
+  }
+};
+
+const findOrCreateGoogleUser = async (payload) => {
+  if (
+    !payload ||
+    typeof payload.sub !== "string" ||
+    !payload.sub ||
+    typeof payload.email !== "string" ||
+    payload.email_verified !== true
+  ) {
+    throw googleAuthError(401, "Google sign-in requires a verified email address.");
+  }
+
+  const email = payload.email.trim().toLowerCase();
+  if (!emailPattern.test(email) || email.length > 50) {
+    throw googleAuthError(400, "The Google account email is not supported.");
+  }
+
+  let user = await User.findOne({ googleId: payload.sub });
+  if (user) {
+    return user;
+  }
+
+  user = await User.findOne({ email });
+  if (user) {
+    return linkGoogleAccount(user, payload.sub);
+  }
+
+  const name = typeof payload.name === "string" ? payload.name : email.split("@")[0];
+  const normalizedName = name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9._ -]/g, " ")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 20);
+  const baseUsername = usernamePattern.test(normalizedName) ? normalizedName : "googleuser";
+
+  for (let suffix = 0; suffix < 100; suffix += 1) {
+    const suffixText = suffix === 0 ? "" : ` ${suffix}`;
+    const username = `${baseUsername.slice(0, 20 - suffixText.length).trimEnd()}${suffixText}`;
+    try {
+      return await User.create({ username, email, googleId: payload.sub });
+    } catch (error) {
+      if (error.code !== 11000) {
+        throw error;
+      }
+
+      user = await User.findOne({ googleId: payload.sub });
+      if (user) {
+        return user;
+      }
+
+      user = await User.findOne({ email });
+      if (user) {
+        return linkGoogleAccount(user, payload.sub);
+      }
+    }
+  }
+
+  throw googleAuthError(409, "Unable to create a unique username for this Google account.");
+};
+
+const googleLogin = async (req, res, next) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const { code } = req.body || {};
+  const origin = req.get("origin");
+  const allowedOrigins = req.app.get("googleAllowedOrigins") || [];
+
+  if (!clientId || !clientSecret) {
+    return res.status(503).json({ msg: "Google sign-in is not configured.", status: false });
+  }
+  if (typeof code !== "string" || !code || code.length > 4096) {
+    return res.status(400).json({ msg: "A valid Google authorization code is required.", status: false });
+  }
+  if (
+    req.get("X-Requested-With") !== "XmlHttpRequest" ||
+    !allowedOrigins.includes(origin)
+  ) {
+    return res.status(403).json({ msg: "Google sign-in request could not be verified.", status: false });
+  }
+
+  try {
+    const googleClient = new OAuth2Client(clientId, clientSecret);
+    let tokens;
+    try {
+      ({ tokens } = await googleClient.getToken({ code, redirect_uri: origin }));
+    } catch (error) {
+      if (error.response?.status === 400 || error.response?.status === 401) {
+        return res.status(401).json({ msg: "Google sign-in failed. Please try again.", status: false });
+      }
+      return next(error);
+    }
+
+    if (!tokens.id_token) {
+      return res.status(401).json({ msg: "Google did not return a valid sign-in token.", status: false });
+    }
+
+    let payload;
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: tokens.id_token,
+        audience: clientId,
+      });
+      payload = ticket.getPayload();
+    } catch (error) {
+      if (error.code || error.response?.status >= 500) {
+        return next(error);
+      }
+      return res.status(401).json({ msg: "Google sign-in failed. Please try again.", status: false });
+    }
+
+    const user = await findOrCreateGoogleUser(payload);
+    return res.json({ status: true, user: getPublicUser(user) });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ msg: error.message, status: false });
+    }
+    return next(error);
   }
 };
 
@@ -133,4 +291,4 @@ const getAllUsers = async (req, res, next) => {
   }
 };
 
-module.exports = { login, register, getAllUsers };
+module.exports = { login, register, googleLogin, getGoogleConfig, getAllUsers };

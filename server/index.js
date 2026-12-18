@@ -9,6 +9,14 @@ const { Server } = require("socket.io");
 const app = express();
 require("dotenv").config();
 
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  "http://localhost:3000",
+  "https://chat-application-delta-gules.vercel.app",
+  "https://chat-application-mehul.netlify.app",
+].filter(Boolean);
+
+app.set("googleAllowedOrigins", allowedOrigins);
 app.use(cors());
 app.use(express.json());
 
@@ -26,11 +34,6 @@ app.use("/api/messages", messageRoutes);
 
 const PORT = process.env.PORT || 5000;
 const server = http.createServer(app);
-const allowedOrigins = [
-  "http://localhost:3000",
-  "https://chat-application-delta-gules.vercel.app",
-  "https://chat-application-mehul.netlify.app",
-];
 const io = new Server(server, {
   cors: {
     origin: allowedOrigins,

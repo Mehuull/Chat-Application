@@ -89,6 +89,77 @@
   text-align: center;
 }
 
+.auth-social-login {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: #ccc;
+  content: "";
+}
+
+.auth-page .google-signin {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 0 1rem;
+  border: 1px solid #747775;
+  border-radius: 0.25rem;
+  background: #fff;
+  color: #1f1f1f;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 2px rgb(60 64 67 / 30%);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-page .google-signin:hover {
+  border-color: #747775;
+  background: #f8faff;
+  color: #1f1f1f;
+  box-shadow: 0 1px 3px 1px rgb(60 64 67 / 15%);
+}
+
+.auth-page .google-signin:active {
+  background: #f1f4f9;
+  box-shadow: none;
+}
+
+.auth-page .google-signin:focus-visible {
+  outline: 2px solid #4285f4;
+  outline-offset: 2px;
+}
+
+.auth-page .google-signin:disabled {
+  cursor: wait;
+}
+
+.google-mark {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
 .auth-page a {
   color: #075e54;
 }

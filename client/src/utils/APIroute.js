@@ -2,6 +2,8 @@ import APP_HOST from "../configs/envVariables";
 //auth routes : 
 export const registerRoute = `${APP_HOST}/api/auth/register`
 export const loginRoute = `${APP_HOST}/api/auth/login`
+export const googleLoginRoute = `${APP_HOST}/api/auth/google`
+export const googleConfigRoute = `${APP_HOST}/api/auth/google/config`
 export const allUsersRoute = `${APP_HOST}/api/auth/allusers`
 
 //message routes :

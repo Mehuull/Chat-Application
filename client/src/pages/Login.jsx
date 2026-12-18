@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import AuthForm from "../components/AuthForm";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import { loginRoute } from "../utils/APIroute";
 
 function Login() {
@@ -85,6 +86,7 @@ function Login() {
     <AuthForm
       onSubmit={handleSubmit}
       buttonText="Log in"
+      socialLogin={<GoogleSignInButton />}
       footer={
         <>
           Don&apos;t have an account? <Link to="/register">Create one</Link>
