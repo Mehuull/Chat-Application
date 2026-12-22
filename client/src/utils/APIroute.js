@@ -15,3 +15,6 @@ export const markMessagesReadRoute = `${APP_HOST}/api/messages/read`
 export const editMessageRoute = `${APP_HOST}/api/messages/edit`
 export const deleteMessagesRoute = `${APP_HOST}/api/messages/delete`
 export const markReadRoute = `${APP_HOST}/api/messages/markread`
+
+// group routes :
+export const groupsRoute = `${APP_HOST}/api/groups`

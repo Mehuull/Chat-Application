@@ -1,6 +1,7 @@
 const User = require("../models/userModel");
 const bcrypt = require("bcryptjs");
 const { OAuth2Client } = require("google-auth-library");
+const { issueToken } = require("../middleware/authenticate");
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const usernamePattern = /^(?=.*[A-Za-z])[A-Za-z0-9._ -]{3,20}$/;
 
@@ -44,7 +45,11 @@ const login = async (req, res, next) => {
       return res.status(401).json({ msg: "Incorrect username or password.", status: false });
     }
 
-    return res.json({ status: true, user: getPublicUser(user) });
+    return res.json({
+      status: true,
+      user: getPublicUser(user),
+      token: issueToken(user._id),
+    });
   } catch (error) {
     next(error);
   }
@@ -120,10 +125,29 @@ const findOrCreateGoogleUser = async (payload) => {
     .replace(/\s+/g, " ")
     .slice(0, 20);
   const baseUsername = usernamePattern.test(normalizedName) ? normalizedName : "googleuser";
+  const emailSuffix = email
+    .split("@")[0]
+    .replace(/[^A-Za-z0-9._-]/g, "")
+    .slice(0, 10);
+  const emailSuffixText = emailSuffix ? ` ${emailSuffix}` : "";
+  const emailUsernameCandidate = emailSuffixText
+    ? `${baseUsername.slice(0, 20 - emailSuffixText.length).trimEnd()}${emailSuffixText}`
+    : null;
+  const emailUsername = emailUsernameCandidate
+    ? usernamePattern.test(emailUsernameCandidate)
+      ? emailUsernameCandidate
+      : `googleuser${emailSuffixText}`
+    : null;
+  const usernameCandidates = [
+    baseUsername,
+    emailUsername,
+    ...Array.from({ length: 99 }, (_, index) => {
+      const suffixText = ` ${index + 1}`;
+      return `${baseUsername.slice(0, 20 - suffixText.length).trimEnd()}${suffixText}`;
+    }),
+  ].filter(Boolean);
 
-  for (let suffix = 0; suffix < 100; suffix += 1) {
-    const suffixText = suffix === 0 ? "" : ` ${suffix}`;
-    const username = `${baseUsername.slice(0, 20 - suffixText.length).trimEnd()}${suffixText}`;
+  for (const username of usernameCandidates) {
     try {
       return await User.create({ username, email, googleId: payload.sub });
     } catch (error) {
@@ -197,7 +221,11 @@ const googleLogin = async (req, res, next) => {
     }
 
     const user = await findOrCreateGoogleUser(payload);
-    return res.json({ status: true, user: getPublicUser(user) });
+    return res.json({
+      status: true,
+      user: getPublicUser(user),
+      token: issueToken(user._id),
+    });
   } catch (error) {
     if (error.status) {
       return res.status(error.status).json({ msg: error.message, status: false });
@@ -257,7 +285,11 @@ const register = async (req, res, next) => {
       username: cleanUsername,
       password: hashedPassword,
     });
-    return res.status(201).json({ status: true, user: getPublicUser(user) });
+    return res.status(201).json({
+      status: true,
+      user: getPublicUser(user),
+      token: issueToken(user._id),
+    });
   } catch (error) {
     if (error.code === 11000) {
       const field = error.keyPattern?.username
@@ -281,8 +313,11 @@ const register = async (req, res, next) => {
 
 const getAllUsers = async (req, res, next) => {
   try {
+    if (String(req.params.id) !== String(req.auth.userId)) {
+      return res.status(403).json({ msg: "You can only load contacts for your own account." });
+    }
     // Return all users except the one with the ID provided in the request params.
-    const users = await User.find({ _id: { $ne: req.params.id } }).select([
+    const users = await User.find({ _id: { $ne: req.auth.userId } }).select([
       "email", "username", "_id",
     ]);
     return res.json(users);

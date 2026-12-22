@@ -50,6 +50,7 @@ export default function GoogleSignInButton() {
         googleCodeClientRef.current = window.google.accounts.oauth2.initCodeClient({
           client_id: data.clientId,
           scope: "openid email profile",
+          prompt: "select_account",
           ux_mode: "popup",
           callback: async ({ code, error: authorizationError }) => {
             if (!code) {
@@ -65,11 +66,18 @@ export default function GoogleSignInButton() {
                 { code },
                 { headers: { "X-Requested-With": "XmlHttpRequest" } }
               );
-              if (!loginData.status || !loginData.user) {
+              if (
+                !loginData.status ||
+                !loginData.user?._id ||
+                !loginData.user?.username ||
+                typeof loginData.token !== "string" ||
+                !loginData.token
+              ) {
                 toast.error(loginData.msg || "Unable to sign in with Google.");
                 return;
               }
               localStorage.setItem("chat-app-user", JSON.stringify(loginData.user));
+              localStorage.setItem("chat-app-token", loginData.token);
               navigate("/", { replace: true });
             } catch (error) {
               toast.error(

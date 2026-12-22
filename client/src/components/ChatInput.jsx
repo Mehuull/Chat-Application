@@ -7,10 +7,13 @@ import { toast } from "react-toastify";
 import "./ChatInput.css";
 
 export default function ChatInput(props) {
+    const allowAttachments = props.allowAttachments !== false;
     const [msg, setMsg] = useState("");
     const [showPicker, setShowPicker] = useState(false);
     const [showAttachmentOptions, setShowAttachmentOptions] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
+    const [isSending, setIsSending] = useState(false);
+    const sendInProgress = useRef(false);
     const [pendingAttachment, setPendingAttachment] = useState(null);
     const imageInput = useRef(null);
     const fileInput = useRef(null);
@@ -26,10 +29,17 @@ export default function ChatInput(props) {
     const sendChat = async (e)=>{
         e.preventDefault();
         const message = msg.trim();
-        if(message){
-            const sent = await props.sendMessage(message);
-            if (sent) {
-                setMsg("");
+        if (message && !sendInProgress.current) {
+            sendInProgress.current = true;
+            setIsSending(true);
+            try {
+                const sent = await props.sendMessage(message);
+                if (sent) {
+                    setMsg((previous) => previous === message ? "" : previous);
+                }
+            } finally {
+                sendInProgress.current = false;
+                setIsSending(false);
             }
         }
     }
@@ -92,7 +102,7 @@ export default function ChatInput(props) {
           </div>
         )
       }
-      {showAttachmentOptions && (
+      {allowAttachments && showAttachmentOptions && (
         <div className="attachment-options-container" role="group" aria-label="Attachment options">
             <button
               className="attachment-option"
@@ -114,7 +124,7 @@ export default function ChatInput(props) {
             </button>
         </div>
       )}
-      {pendingAttachment && (
+      {allowAttachments && pendingAttachment && (
         <div className="attachment-preview-backdrop">
           <section
             className="attachment-preview"
@@ -167,34 +177,40 @@ export default function ChatInput(props) {
           </section>
         </div>
       )}
-      <input
-        ref={imageInput}
-        className="chat-input__file-picker"
-        type="file"
-        accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
-        onChange={(event) => handleFileSelected(event, "image")}
-      />
-      <input
-        ref={fileInput}
-        className="chat-input__file-picker"
-        type="file"
-        accept=".pdf,.doc,.docx,.txt,.csv,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/csv"
-        onChange={(event) => handleFileSelected(event, "file")}
-      />
+      {allowAttachments && (
+        <>
+          <input
+            ref={imageInput}
+            className="chat-input__file-picker"
+            type="file"
+            accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
+            onChange={(event) => handleFileSelected(event, "image")}
+          />
+          <input
+            ref={fileInput}
+            className="chat-input__file-picker"
+            type="file"
+            accept=".pdf,.doc,.docx,.txt,.csv,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/csv"
+            onChange={(event) => handleFileSelected(event, "file")}
+          />
+        </>
+      )}
         <div className="chat-input">
             <form onSubmit={(e)=>sendChat(e)} className="chat-input__form">
-                <button
-                    className="chat-input__attachment"
-                    type="button"
-                    aria-label="Add attachment"
-                    disabled={isUploading || Boolean(pendingAttachment)}
-                    onClick={() => {
-                        setShowPicker(false);
-                        setShowAttachmentOptions((isOpen) => !isOpen);
-                    }}
-                >
-                    <IoAdd />
-                </button>
+                {allowAttachments && (
+                  <button
+                      className="chat-input__attachment"
+                      type="button"
+                      aria-label="Add attachment"
+                      disabled={isUploading || Boolean(pendingAttachment)}
+                      onClick={() => {
+                          setShowPicker(false);
+                          setShowAttachmentOptions((isOpen) => !isOpen);
+                      }}
+                  >
+                      <IoAdd />
+                  </button>
+                )}
                 <div className="chat-input__emoji">
                     <MdOutlineEmojiEmotions onClick={()=>{
                         setShowAttachmentOptions(false);
@@ -208,12 +224,12 @@ export default function ChatInput(props) {
                     onChange={(e) => setMsg(e.target.value)}
                     placeholder="Message"
                 />
-                <button className="chat-input__send" type="submit" aria-label="Send message" disabled={!msg.trim()}>
+                <button className="chat-input__send" type="submit" aria-label="Send message" disabled={!msg.trim() || isSending}>
                     <IoMdSend/>
                 </button>
             </form>
         </div>
-        {isUploading && <div className="chat-input__uploading" role="status">Uploading attachment...</div>}
+        {allowAttachments && isUploading && <div className="chat-input__uploading" role="status">Uploading attachment...</div>}
       </>
     )
 }

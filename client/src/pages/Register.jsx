@@ -94,8 +94,18 @@ function Register() {
         }
         return;
       }
+      if (
+        typeof data.token !== "string" ||
+        !data.token ||
+        !data.user?._id ||
+        !data.user?.username
+      ) {
+        toast.error("The server did not return a valid sign-in session.");
+        return;
+      }
 
       localStorage.setItem("chat-app-user", JSON.stringify(data.user));
+      localStorage.setItem("chat-app-token", data.token);
       navigate("/", { replace: true });
 
     } catch (error) {

@@ -10,6 +10,7 @@ import NoSelectedContact from "../components/NoSelectedContact";
 import ChatContainer from "../components/ChatContainer";
 import {
   allUsersRoute,
+  groupsRoute,
   unreadSendersRoute,
 } from "../utils/APIroute";
 
@@ -17,10 +18,12 @@ function Chat() {
   const socket = useRef(null);
   const navigate = useNavigate();
   const [contacts, setContacts] = useState([]);
+  const [groups, setGroups] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [currentChat, setCurrentChat] = useState(null);
   const currentChatRef = useRef(currentChat);
   const contactsRef = useRef(contacts);
+  const groupsRef = useRef(groups);
   const [isLoading, setIsLoading] = useState(true);
   const [unreadUsers, setUnreadUsers] = useState([]);
   const [isNotificationPromptVisible, setIsNotificationPromptVisible] =
@@ -32,10 +35,14 @@ function Chat() {
   );
   currentChatRef.current = currentChat;
   contactsRef.current = contacts;
+  groupsRef.current = groups;
 
   useEffect(() => {
     const savedUser = localStorage.getItem("chat-app-user");
-    if (!savedUser) {
+    const token = localStorage.getItem("chat-app-token");
+    if (!savedUser || !token) {
+      localStorage.removeItem("chat-app-user");
+      localStorage.removeItem("chat-app-token");
       navigate("/login", { replace: true });
       return;
     }
@@ -45,11 +52,29 @@ function Chat() {
       if (!user._id || !user.username) {
         throw new Error("Saved user is incomplete.");
       }
+      axios.defaults.headers.common.Authorization = `Bearer ${token}`;
       setCurrentUser(user);
     } catch {
       localStorage.removeItem("chat-app-user");
+      localStorage.removeItem("chat-app-token");
       navigate("/login", { replace: true });
     }
+  }, [navigate]);
+
+  useEffect(() => {
+    const interceptorId = axios.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response?.status === 401 && localStorage.getItem("chat-app-token")) {
+          localStorage.removeItem("chat-app-user");
+          localStorage.removeItem("chat-app-token");
+          delete axios.defaults.headers.common.Authorization;
+          navigate("/login", { replace: true });
+        }
+        return Promise.reject(error);
+      }
+    );
+    return () => axios.interceptors.response.eject(interceptorId);
   }, [navigate]);
 
   useEffect(() => {
@@ -57,11 +82,16 @@ function Chat() {
       return undefined;
     }
 
-    const chatSocket = io(APP_HOST);
-    socket.current = chatSocket;
-    chatSocket.emit("add-user", currentUser._id);
+    const token = localStorage.getItem("chat-app-token");
+    if (!token) {
+      navigate("/login", { replace: true });
+      return undefined;
+    }
 
-    chatSocket.on("msg-recieve", (data) => {
+    const chatSocket = io(APP_HOST, { auth: { token } });
+    socket.current = chatSocket;
+
+    const receiveDirectMessage = (data) => {
       const senderId = String(data.from || "");
 
       if (!senderId) {
@@ -95,13 +125,52 @@ function Chat() {
           toast.error("Could not show a browser notification.");
         }
       }
-    });
+    };
 
+    const receiveGroupMessage = (data) => {
+      const groupId = String(data.groupId || "");
+      if (!groupId || String(data.from) === String(currentUser._id)) {
+        return;
+      }
+      if (groupId !== String(currentChatRef.current?._id || "")) {
+        setUnreadUsers((previous) =>
+          previous.includes(groupId) ? previous : [...previous, groupId]
+        );
+      }
+      if ("Notification" in window && Notification.permission === "granted") {
+        const group = groupsRef.current.find(
+          (item) => String(item._id) === groupId
+        );
+        try {
+          const notification = new Notification(group?.name || "Group message", {
+            body: data.message || "You received a new message.",
+          });
+          notification.onclick = () => window.focus();
+        } catch {
+          toast.error("Could not show a browser notification.");
+        }
+      }
+    };
+
+    const receiveGroupCreated = (group) => {
+      setGroups((previous) =>
+        previous.some((item) => String(item._id) === String(group._id))
+          ? previous
+          : [group, ...previous]
+      );
+    };
+
+    chatSocket.on("msg-recieve", receiveDirectMessage);
+    chatSocket.on("group-message", receiveGroupMessage);
+    chatSocket.on("group-created", receiveGroupCreated);
     return () => {
+      chatSocket.off("msg-recieve", receiveDirectMessage);
+      chatSocket.off("group-message", receiveGroupMessage);
+      chatSocket.off("group-created", receiveGroupCreated);
       chatSocket.disconnect();
       socket.current = null;
     };
-  }, [currentUser]);
+  }, [currentUser, navigate]);
 
   useEffect(() => {
     if (!currentUser) {
@@ -131,6 +200,19 @@ function Chat() {
     if (!currentUser) {
       return undefined;
     }
+    axios
+      .get(groupsRoute)
+      .then(({ data }) => setGroups(data))
+      .catch((error) => {
+        toast.error(error.response?.data?.msg || "Could not load groups.");
+      });
+    return undefined;
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser) {
+      return undefined;
+    }
 
     setIsLoading(true);
     axios
@@ -147,6 +229,22 @@ function Chat() {
   const handleChatChange = (chat) => {
     setCurrentChat(chat);
     setUnreadUsers((prev) => prev.filter((id) => id !== String(chat._id)));
+  };
+
+  const handleCreateGroup = async ({ name, memberIds }) => {
+    try {
+      const { data } = await axios.post(groupsRoute, { name, memberIds });
+      setGroups((previous) =>
+        previous.some((group) => String(group._id) === String(data._id))
+          ? previous
+          : [data, ...previous]
+      );
+      handleChatChange({ ...data, username: data.name, isGroup: true });
+      return true;
+    } catch (error) {
+      toast.error(error.response?.data?.msg || "Could not create the group.");
+      return false;
+    }
   };
 
   const handleBackToContacts = () => setCurrentChat(null);
@@ -227,9 +325,12 @@ function Chat() {
         {currentUser ? (
           <Contacts
             contacts={contacts}
+            groups={groups}
             currentUser={currentUser}
             changeChat={handleChatChange}
+            createGroup={handleCreateGroup}
             selectedContactId={currentChat?._id}
+            selectedIsGroup={Boolean(currentChat?.isGroup)}
             unreadUsers={unreadUsers}
           />
         ) : (

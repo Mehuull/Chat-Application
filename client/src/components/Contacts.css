@@ -8,6 +8,7 @@
 
 .contacts-panel .contact-header {
   display: flex;
+  flex: 0 0 auto;
   min-height: 4.5rem;
   align-items: center;
   justify-content: space-between;
@@ -34,8 +35,68 @@
 
 .contacts-list {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
   flex-direction: column;
+  align-items: stretch;
   overflow: auto;
+}
+
+.contacts-list > section {
+  width: 100%;
+  min-width: 0;
+}
+
+.contacts-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid #eee;
+}
+
+.-toolbar h2 {
+  margin: 0;
+  color: #444;
+  font-size: 1rem;
+}
+
+.contacts-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: #0c7779;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-family: var(--global-font-family1);
+}
+
+.contacts-toolbar button svg {
+  font-size: 1rem;
+}
+.contacts-toolbar h2 {
+  margin: 0;
+  color: #444;
+  font-size: 1rem;
+  font-family: var(--global-font-family1);
+}
+.contact-section-title {
+  margin: 0;
+  padding: 0.75rem 1rem 0.35rem;
+  color: #777;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-family: var(--global-font-family1);
 }
 
 .contacts-list .empty-list {
@@ -45,6 +106,8 @@
 
 .contacts-list .contact {
   display: flex;
+  width: 100%;
+  min-width: 0;
   min-height: 4rem;
   align-items: center;
   gap: 0.75rem;
@@ -58,13 +121,18 @@
 }
 
 .contacts-list .contact svg {
+  flex: 0 0 auto;
   color: #888;
   font-size: 2.4rem;
 }
 .contacts-list .contact span {
+  min-width: 0;
+  overflow: hidden;
   font-size: 1.1rem;
   font-weight: 500;
   font-family: var(--global-font-family1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .contacts-list .contact:hover,
@@ -95,13 +163,111 @@
   border-radius: 50%;
   margin-left: auto; 
 }
+
+.group-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #0008;
+}
+
+.group-dialog {
+  display: flex;
+  width: min(28rem, 100%);
+  max-height: min(90vh, 42rem);
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1.25rem;
+  overflow: auto;
+  border-radius: 0.75rem;
+  background: white;
+  box-shadow: 0 0.5rem 1.5rem #0004;
+}
+
+.group-dialog h2 {
+  margin: 0 0 0.4rem;
+  color: #222;
+  font-size: 1.25rem;
+}
+
+.group-dialog > label,
+.group-dialog legend {
+  color: #444;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.group-dialog > input {
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid #bbb;
+  border-radius: 0.35rem;
+  font: inherit;
+}
+
+.group-dialog fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0.6rem;
+  border: 1px solid #ddd;
+  border-radius: 0.35rem;
+}
+
+.group-member-list {
+  display: flex;
+  max-height: 14rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  overflow-y: auto;
+}
+
+.group-member-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem;
+  color: #333;
+  cursor: pointer;
+}
+
+.group-member-option input {
+  accent-color: #0c7779;
+}
+
+.group-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.group-dialog-actions button {
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: #0c7779;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+}
+
+.group-dialog-actions button:first-child {
+  background: #eee;
+  color: #333;
+}
+
+.group-dialog-actions button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 @media (max-width: 700px) {
   .contacts-panel {
     border-radius: 0;
   
-  }
-  .contacts-list{
-    padding: 1rem;
   }
   .contacts-panel .current-user h2 {
     font-size: 1.2rem;

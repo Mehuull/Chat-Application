@@ -8,8 +8,10 @@ const {
   uploadMessageAttachment,
 } = require("../controllers/messageController");
 const express = require("express");
+const { authenticate } = require("../middleware/authenticate");
 const router = express.Router();
 
+router.use(authenticate);
 router.post("/addmessage/", addMessage);
 router.post(
   "/upload",

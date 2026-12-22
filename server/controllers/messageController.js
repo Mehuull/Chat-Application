@@ -1,8 +1,11 @@
 const Messages = require("../models/messageModel");
+const User = require("../models/userModel");
 const mongoose = require("mongoose");
 const { randomUUID } = require("crypto");
+const { userRoom } = require("../utils/socketRooms");
 
 const DELETED_MESSAGE_TEXT = "This message has been deleted.";
+const MAX_MESSAGE_LENGTH = 5000;
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = {
@@ -24,12 +27,16 @@ const ALLOWED_MIME_TYPES = {
 const getUnreadSenders = async (req, res, next) => {
   try {
     const { userId } = req.params;
-    if (!userId) {
-      return res.status(400).json({ msg: "A user ID is required." });
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(400).json({ msg: "A valid user ID is required." });
+    }
+    if (String(userId) !== String(req.auth.userId)) {
+      return res.status(403).json({ msg: "You can only view your own unread messages." });
     }
 
     const unreadSenders = await Messages.distinct("sender", {
-      reciever: userId,
+      reciever: req.auth.userId,
+      groupId: { $exists: false },
       isRead: { $ne: true },
     });
 
@@ -41,13 +48,22 @@ const getUnreadSenders = async (req, res, next) => {
 
 const markMessagesRead = async (req, res, next) => {
   try {
-    const { from, to } = req.body;
-    if (!from || !to) {
+    const { from, to } = req.body || {};
+    if (
+      !mongoose.isValidObjectId(from) ||
+      String(from) !== String(req.auth.userId) ||
+      !mongoose.isValidObjectId(to)
+    ) {
       return res.status(400).json({ msg: "Both user IDs are required." });
     }
 
     const unreadMessages = await Messages.find(
-      { sender: to, reciever: from, isRead: { $ne: true } },
+      {
+        sender: to,
+        reciever: req.auth.userId,
+        groupId: { $exists: false },
+        isRead: { $ne: true },
+      },
     ).select("_id");
 
     if (unreadMessages.length > 0) {
@@ -58,7 +74,7 @@ const markMessagesRead = async (req, res, next) => {
       );
 
       const io = req.app.get("io");
-      io.to(String(to)).emit("messages-read", {
+      io.to(userRoom(to)).emit("messages-read", {
         messageIds: messageIds.map(String),
       });
     }
@@ -71,20 +87,25 @@ const markMessagesRead = async (req, res, next) => {
 
 const getMessages = async (req, res, next) => {
   try {
-    const { from, to } = req.body;
-    if (!from || !to) {
+    const { from, to } = req.body || {};
+    if (
+      !mongoose.isValidObjectId(from) ||
+      String(from) !== String(req.auth.userId) ||
+      !mongoose.isValidObjectId(to)
+    ) {
       return res.status(400).json({ msg: "Both user IDs are required." });
     }
+    const userId = String(req.auth.userId);
     const messages = await Messages.find({
       $or: [
-        { sender: from, reciever: to },
-        { sender: to, reciever: from },
+        { sender: userId, reciever: to, groupId: { $exists: false } },
+        { sender: to, reciever: userId, groupId: { $exists: false } },
       ],
     }).sort({ createdAt: 1 });
 
     const projectedMessages = messages.map((message) => ({
       _id: message._id,
-      fromSelf: message.sender.toString() === from,
+      fromSelf: message.sender.toString() === userId,
       message: message.isDeleted ? DELETED_MESSAGE_TEXT : message.message.text,
       attachment: message.isDeleted ? null : message.message.attachment || null,
       createdAt: message.createdAt,
@@ -99,15 +120,36 @@ const getMessages = async (req, res, next) => {
 
 const addMessage = async (req, res, next) => {
   try {
-    const { from, to, message } = req.body;
-    if (!from || !to || typeof message !== "string" || !message.trim()) {
+    const { from, to, message } = req.body || {};
+    if (
+      !mongoose.isValidObjectId(from) ||
+      String(from) !== String(req.auth.userId) ||
+      !mongoose.isValidObjectId(to) ||
+      String(to) === String(req.auth.userId) ||
+      typeof message !== "string" ||
+      !message.trim() ||
+      message.trim().length > MAX_MESSAGE_LENGTH
+    ) {
       return res.status(400).json({ msg: "A sender, recipient, and message are required." });
+    }
+    if (!(await User.exists({ _id: to }))) {
+      return res.status(404).json({ msg: "Recipient not found." });
     }
 
     const data = await Messages.create({
       message: { text: message.trim() },
-      sender: from,
+      sender: req.auth.userId,
       reciever: to,
+    });
+
+    req.app.get("io").to(userRoom(to)).emit("msg-recieve", {
+      _id: data._id,
+      from: String(req.auth.userId),
+      to: String(to),
+      message: data.message.text,
+      attachment: null,
+      createdAt: data.createdAt,
+      isRead: false,
     });
 
     return res.status(201).json({
@@ -136,13 +178,19 @@ const uploadMessageAttachment = async (req, res, next) => {
 
     if (
       !mongoose.isValidObjectId(from) ||
+      String(from) !== String(req.auth.userId) ||
       !mongoose.isValidObjectId(to) ||
+      String(to) === String(req.auth.userId) ||
       !["image", "file"].includes(type) ||
       !Buffer.isBuffer(req.body) ||
       req.body.length === 0 ||
-      !name
+      !name ||
+      name.length > 255
     ) {
       return res.status(400).json({ msg: "A valid file, sender, and recipient are required." });
+    }
+    if (!(await User.exists({ _id: to }))) {
+      return res.status(404).json({ msg: "Recipient not found." });
     }
 
     const extension = name.slice(name.lastIndexOf(".")).toLowerCase();
@@ -195,10 +243,24 @@ const uploadMessageAttachment = async (req, res, next) => {
 
     const publicUrl = `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${encodeURIComponent(bucket)}/${folder}/${storageName}`;
     const attachment = { type, url: publicUrl, name, mimeType };
+    const sender = await User.findById(req.auth.userId).select("username");
+    if (!sender) {
+      return res.status(401).json({ msg: "Your account is no longer available. Please sign in again." });
+    }
     const data = await Messages.create({
       message: { text: "", attachment },
-      sender: from,
+      sender: req.auth.userId,
       reciever: to,
+    });
+    req.app.get("io").to(userRoom(to)).emit("msg-recieve", {
+      _id: data._id,
+      from: String(req.auth.userId),
+      to: String(to),
+      senderName: sender.username,
+      message: "",
+      attachment,
+      createdAt: data.createdAt,
+      isRead: false,
     });
 
     return res.status(201).json({
@@ -214,9 +276,10 @@ const uploadMessageAttachment = async (req, res, next) => {
 
 const editMessage = async (req, res, next) => {
   try {
-    const { from, to, messageId, message } = req.body;
+    const { from, to, messageId, message } = req.body || {};
     if (
       !mongoose.isValidObjectId(from) ||
+      String(from) !== String(req.auth.userId) ||
       !mongoose.isValidObjectId(to) ||
       !mongoose.isValidObjectId(messageId) ||
       typeof message !== "string" ||
@@ -228,8 +291,9 @@ const editMessage = async (req, res, next) => {
     const updatedMessage = await Messages.findOneAndUpdate(
       {
         _id: messageId,
-        sender: from,
+        sender: req.auth.userId,
         reciever: to,
+        groupId: { $exists: false },
         isDeleted: { $ne: true },
       },
       { $set: { "message.text": message.trim() } },
@@ -241,8 +305,8 @@ const editMessage = async (req, res, next) => {
     }
 
     req.app.get("io")
-      .to(String(from))
-      .to(String(to))
+      .to(userRoom(req.auth.userId))
+      .to(userRoom(to))
       .emit("message-updated", {
         _id: updatedMessage._id,
         message: updatedMessage.message.text,
@@ -261,9 +325,10 @@ const editMessage = async (req, res, next) => {
 
 const deleteMessages = async (req, res, next) => {
   try {
-    const { from, to, messageIds } = req.body;
+    const { from, to, messageIds } = req.body || {};
     if (
       !mongoose.isValidObjectId(from) ||
+      String(from) !== String(req.auth.userId) ||
       !mongoose.isValidObjectId(to) ||
       !Array.isArray(messageIds) ||
       messageIds.length === 0 ||
@@ -275,8 +340,9 @@ const deleteMessages = async (req, res, next) => {
     const uniqueMessageIds = [...new Set(messageIds.map(String))];
     const matchingMessages = await Messages.find({
       _id: { $in: uniqueMessageIds },
-      sender: from,
+      sender: req.auth.userId,
       reciever: to,
+      groupId: { $exists: false },
       isDeleted: { $ne: true },
     }).select("_id");
 
@@ -287,16 +353,17 @@ const deleteMessages = async (req, res, next) => {
     await Messages.updateMany(
       {
         _id: { $in: uniqueMessageIds },
-        sender: from,
+        sender: req.auth.userId,
         reciever: to,
+        groupId: { $exists: false },
         isDeleted: { $ne: true },
       },
       { $set: { isDeleted: true } }
     );
 
     req.app.get("io")
-      .to(String(from))
-      .to(String(to))
+      .to(userRoom(req.auth.userId))
+      .to(userRoom(to))
       .emit("messages-deleted", { messageIds: uniqueMessageIds });
 
     return res.json({ messageIds: uniqueMessageIds });

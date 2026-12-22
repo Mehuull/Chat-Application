@@ -20,8 +20,11 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    if (localStorage.getItem("chat-app-user")) {
+    if (localStorage.getItem("chat-app-user") && localStorage.getItem("chat-app-token")) {
       navigate("/", { replace: true });
+    } else {
+      localStorage.removeItem("chat-app-user");
+      localStorage.removeItem("chat-app-token");
     }
   }, [navigate]);
 
@@ -70,8 +73,18 @@ function Login() {
         toast.error(data.msg);
         return;
       }
+      if (
+        typeof data.token !== "string" ||
+        !data.token ||
+        !data.user?._id ||
+        !data.user?.username
+      ) {
+        toast.error("The server did not return a valid sign-in session.");
+        return;
+      }
 
       localStorage.setItem("chat-app-user", JSON.stringify(data.user));
+      localStorage.setItem("chat-app-token", data.token);
       navigate("/", { replace: true });
 
     } catch (error) {

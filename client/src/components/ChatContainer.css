@@ -21,6 +21,14 @@
   color: white;
 }
 
+.chat-container .chat-header h2 {
+  min-width: 0;
+  overflow: hidden;
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .chat-container .chat-header svg {
   color: #eee;
   font-size: 2.8rem;
@@ -33,6 +41,81 @@
 .chat-container .chat-actions {
   position: relative;
   margin-left: auto;
+}
+
+.chat-container .chat-members {
+  position: relative;
+}
+
+.chat-container .chat-members-trigger {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #ffffff80;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-family: var(--global-font-family1);
+}
+
+.chat-container .chat-members-trigger:hover,
+.chat-container .chat-members-trigger:focus-visible {
+  background: #ffffff24;
+}
+
+.chat-container .chat-members-list {
+  position: absolute;
+  top: calc(100% + 0.7rem);
+  right: 0;
+  z-index: 5;
+  width: min(18rem, calc(100vw - 2rem));
+  max-height: min(60vh, 24rem);
+  padding: 0.75rem;
+  overflow-y: auto;
+  border-radius: 0.5rem;
+  background: white;
+  color: #222;
+  box-shadow: 0 0.3rem 1rem #0003;
+}
+
+.chat-container .chat-members-list h3 {
+  margin: 0 0 0.45rem;
+  color: #555;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-family: var(--global-font-family1);
+}
+
+.chat-container .chat-member {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid #eee;
+  font-family: var(--global-font-family1);
+}
+
+.chat-container .chat-member svg {
+  flex: 0 0 auto;
+  color: #777;
+  font-size: 1.7rem;
+}
+
+.chat-container .chat-member span {
+  min-width: 0;
+  overflow: hidden;
+  flex: 1;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-container .chat-member small {
+  flex: 0 0 auto;
+  color: #0c7779;
+  font-size: 0.7rem;
 }
 
 .chat-container .chat-menu-trigger {
@@ -148,6 +231,22 @@
 .chat-messages .message.deleted {
   color: #6b756e;
   font-style: italic;
+}
+
+.chat-messages .message.group-message {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.chat-messages .message-sender {
+  color: #0c7779;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.chat-messages .message.group-message .message-meta {
+  align-self: flex-end;
 }
 
 .chat-messages .message p {

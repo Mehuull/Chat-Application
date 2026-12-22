@@ -7,6 +7,7 @@ import {
   IoArrowBack,
   IoEllipsisVertical,
   IoPersonCircle,
+  IoPeople,
 } from "react-icons/io5";
 import { toast } from "react-toastify";
 import ChatInput from "./ChatInput";
@@ -17,6 +18,7 @@ import {
   uploadMessageAttachmentRoute,
   editMessageRoute,
   deleteMessagesRoute,
+  groupsRoute,
 } from "../utils/APIroute";
 import "./ChatContainer.css";
 import { BiCheck, BiCheckDouble } from "react-icons/bi";
@@ -65,6 +67,7 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
   const [editDraft, setEditDraft] = useState("");
   const [isMutating, setIsMutating] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
+  const [areGroupMembersOpen, setAreGroupMembersOpen] = useState(false);
   const selectedMessages = messages.filter((message) =>
     selectedMessageIds.includes(String(message._id))
   );
@@ -86,17 +89,20 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
     setEditingMessageId(null);
     setEditDraft("");
     setPreviewImage(null);
-  }, [currentChat._id]);
+    setAreGroupMembersOpen(false);
+  }, [currentChat._id, currentChat.isGroup]);
 
   useEffect(() => {
     let isCurrentChat = true;
     setMessages([]);
     const loadMessages = async () => {
       try {
-        const { data } = await axios.post(getMessageRoute, {
-          from: currentUser._id,
-          to: currentChat._id,
-        });
+        const { data } = currentChat.isGroup
+          ? await axios.get(`${groupsRoute}/${currentChat._id}/messages`)
+          : await axios.post(getMessageRoute, {
+              from: currentUser._id,
+              to: currentChat._id,
+            });
 
         if (!isCurrentChat) {
           return;
@@ -106,13 +112,15 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
           isRead: message.isRead || false,
         })));
 
-        try {
-          await axios.post(markMessagesReadRoute, {
-            from: currentUser._id,
-            to: currentChat._id,
-          });
-        } catch (error) {
-          toast.error(error.response?.data?.msg || "Could not mark messages as read.");
+        if (!currentChat.isGroup) {
+          try {
+            await axios.post(markMessagesReadRoute, {
+              from: currentUser._id,
+              to: currentChat._id,
+            });
+          } catch (error) {
+            toast.error(error.response?.data?.msg || "Could not mark messages as read.");
+          }
         }
       } catch (error) {
         toast.error(error.response?.data?.msg || "Could not load messages.");
@@ -124,7 +132,7 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
     return () => {
       isCurrentChat = false;
     };
-  }, [currentChat._id, currentUser._id]);
+  }, [currentChat._id, currentChat.isGroup, currentUser._id]);
 
   useEffect(() => {
     const activeSocket = socket.current;
@@ -133,21 +141,25 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
     }
           
     const receiveMessage = async (data) => {
-      if (String(data.from) !== String(currentChat._id)) {
+      if (currentChat.isGroup || String(data.from) !== String(currentChat._id)) {
         return;
       }
 
-      setMessages((previousMessages) => [
-        ...previousMessages,
-        {
-          _id: data._id,
-          fromSelf: false,
-          message: data.message,
-          attachment: data.attachment || null,
-          createdAt: data.createdAt,
-          isRead: false,
-        },
-      ]);
+      setMessages((previousMessages) =>
+        previousMessages.some((message) => String(message._id) === String(data._id))
+          ? previousMessages
+          : [
+              ...previousMessages,
+              {
+                _id: data._id,
+                fromSelf: false,
+                message: data.message,
+                attachment: data.attachment || null,
+                createdAt: data.createdAt,
+                isRead: false,
+              },
+            ]
+      );
       try {
         await axios.post(markMessagesReadRoute, {
           from: currentUser._id,
@@ -156,6 +168,17 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
       } catch (error) {
         toast.error(error.response?.data?.msg || "Could not mark messages as read.");
       }
+    };
+
+    const receiveGroupMessage = (data) => {
+      if (!currentChat.isGroup || String(data.groupId) !== String(currentChat._id)) {
+        return;
+      }
+      setMessages((previousMessages) =>
+        previousMessages.some((message) => String(message._id) === String(data._id))
+          ? previousMessages
+          : [...previousMessages, { ...data, fromSelf: String(data.from) === String(currentUser._id) }]
+      );
     };
 
     const updateMessage = ({ _id, message, updatedAt }) => {
@@ -180,14 +203,16 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
     };
 
     activeSocket.on("msg-recieve", receiveMessage);
+    activeSocket.on("group-message", receiveGroupMessage);
     activeSocket.on("message-updated", updateMessage);
     activeSocket.on("messages-deleted", deleteMessages);
     return () => {
       activeSocket.off("msg-recieve", receiveMessage);
+      activeSocket.off("group-message", receiveGroupMessage);
       activeSocket.off("message-updated", updateMessage);
       activeSocket.off("messages-deleted", deleteMessages);
     };
-  }, [currentChat._id, currentUser._id, socket]);
+  }, [currentChat._id, currentChat.isGroup, currentUser._id, socket]);
 
   useEffect(() => {
     const activeSocket = socket.current;
@@ -216,32 +241,33 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
 
   const handleSend = async (message) => {
     try {
-      const { data } = await axios.post(sendMessageRoute, {
-        from: currentUser._id,
-        to: currentChat._id,
-        message,
-      });
+      const { data } = currentChat.isGroup
+        ? await axios.post(`${groupsRoute}/${currentChat._id}/messages`, { message })
+        : await axios.post(sendMessageRoute, {
+            from: currentUser._id,
+            to: currentChat._id,
+            message,
+          });
 
-      setMessages((previousMessages) => [
-        ...previousMessages,
-        {
-          _id: data._id,
-          fromSelf: true,
-          message,
-          attachment: null,
-          createdAt: data.createdAt,
-          isRead: false,
-        },
-      ]);
+      setMessages((previousMessages) =>
+        previousMessages.some((item) => String(item._id) === String(data._id))
+          ? previousMessages
+          : [
+              ...previousMessages,
+              {
+                _id: data._id,
+                groupId: data.groupId,
+                fromSelf: true,
+                from: currentUser._id,
+                senderName: currentUser.username,
+                message,
+                attachment: null,
+                createdAt: data.createdAt,
+                isRead: false,
+              },
+            ]
+      );
 
-      socket.current?.emit("send-msg", {
-        _id: data._id,
-        from: currentUser._id,
-        to: currentChat._id,
-        message,
-        createdAt: data.createdAt,
-        isRead: false,
-      });
       return true;
     } catch (error) {
       toast.error(error.response?.data?.msg || "Your message could not be sent.");
@@ -265,17 +291,13 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
       const newMessage = {
         _id: data._id,
         fromSelf: true,
+        from: currentUser._id,
         message: data.message,
         attachment: data.attachment,
         createdAt: data.createdAt,
         isRead: false,
       };
       setMessages((previousMessages) => [...previousMessages, newMessage]);
-      socket.current?.emit("send-msg", {
-        ...newMessage,
-        from: currentUser._id,
-        to: currentChat._id,
-      });
       return true;
     } catch (error) {
       toast.error(error.response?.data?.msg || "Your attachment could not be sent.");
@@ -382,18 +404,51 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
         <button className="chat-back" type="button" onClick={onBack} aria-label="Back to contacts">
           <IoArrowBack />
         </button>
-        <IoPersonCircle />
+        {currentChat.isGroup ? <IoPeople /> : <IoPersonCircle />}
         <h2>{currentChat.username}</h2>
         <div className="chat-actions">
-          <button
-            className="chat-menu-trigger"
-            type="button"
-            aria-expanded={isMenuOpen}
-            onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
-          >
-            <IoEllipsisVertical />
-          </button>
-          {isMenuOpen && (
+          {currentChat.isGroup ? (
+            <div className="chat-members">
+              <button
+                className="chat-members-trigger"
+                type="button"
+                aria-expanded={areGroupMembersOpen}
+                aria-controls="chat-members-list"
+                onClick={() => setAreGroupMembersOpen((isOpen) => !isOpen)}
+              >
+                Members ({currentChat.members?.length || 0})
+              </button>
+              {areGroupMembersOpen && (
+                <div
+                  className="chat-members-list"
+                  id="chat-members-list"
+                  role="dialog"
+                  aria-label={`${currentChat.username} group members`}
+                >
+                  <h3>Group members</h3>
+                  {currentChat.members?.map((member) => (
+                    <div className="chat-member" key={member._id}>
+                      <IoPersonCircle aria-hidden="true" />
+                      <span>{member.username || "Unknown member"}</span>
+                      {String(member._id) === String(currentChat.createdBy) && (
+                        <small>Creator</small>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              className="chat-menu-trigger"
+              type="button"
+              aria-expanded={isMenuOpen}
+              onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
+            >
+              <IoEllipsisVertical />
+            </button>
+          )}
+          {!currentChat.isGroup && isMenuOpen && (
             <div className="chat-menu" role="menu">
               <button type="button" role="menuitem" onClick={toggleSelectionMode}>
                 {isSelectingMessages ? "Cancel selection" : "Select messages"}
@@ -446,7 +501,9 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
                 <div
                   className={`message ${message.fromSelf ? "sent" : "received"} ${
                     message.isDeleted ? "deleted" : ""
-                  } ${message.attachment ? `${message.attachment.type}-message` : ""}`}
+                  } ${message.attachment ? `${message.attachment.type}-message` : ""} ${
+                    currentChat.isGroup ? "group-message" : ""
+                  }`}
                 >
                   {editingMessageId === String(message._id) ? (
                     <div className="message-edit">
@@ -475,6 +532,9 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
                     </div>
                   ) : (
                     <>
+                      {currentChat.isGroup && !message.fromSelf && (
+                        <strong className="message-sender">{message.senderName}</strong>
+                      )}
                       {(message.isDeleted || message.message) && (
                         <p>{message.isDeleted ? DELETED_MESSAGE_TEXT : message.message}</p>
                       )}
@@ -513,7 +573,7 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
                     <time dateTime={message.createdAt}>
                       {formatMessageTime(message.createdAt)}
                     </time>
-                    {message.fromSelf && !message.isDeleted && (
+                    {message.fromSelf && !message.isDeleted && !currentChat.isGroup && (
                       <span
                         className={`message-status ${message.isRead ? "read" : ""}`}
                         aria-label={message.isRead ? "Seen" : "Sent"}
@@ -532,6 +592,7 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
       </div>
       <ChatInput
         key={currentChat._id}
+        allowAttachments={!currentChat.isGroup}
         sendMessage={handleSend}
         uploadAttachment={handleUploadAttachment}
       />

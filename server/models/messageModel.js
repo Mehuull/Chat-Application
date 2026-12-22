@@ -22,13 +22,16 @@ const MessageSchema = mongoose.Schema(
     },
     reciever: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
+      ref: "Users",
     },
     sender: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Users",
       required: true,
+    },
+    groupId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Groups",
     },
     isRead: {
       type: Boolean,
@@ -43,5 +46,14 @@ const MessageSchema = mongoose.Schema(
     timestamps: true,
   }
 );
+
+MessageSchema.index({ groupId: 1, createdAt: 1 });
+
+MessageSchema.pre("validate", function validateConversation(next) {
+  if (Boolean(this.reciever) === Boolean(this.groupId)) {
+    this.invalidate("groupId", "A message must belong to exactly one conversation.");
+  }
+  next();
+});
 
 module.exports = mongoose.model("Messages", MessageSchema);
