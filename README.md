@@ -8,7 +8,7 @@ A chat app built with MongoDB, Express, React, Node.js, and Socket.IO.
 - Create an account and sign in with a username and password.
 - Sign in with Google using a verified Google account.
 - View other registered users and start a conversation.
-- Create named group chats with other registered users and send messages in real time.
+- Create named group chats with other registered users and send text, image, and file messages in real time.
 - Save messages in MongoDB and deliver them in real time when the recipient is online.
 - Log out and sign in again later.
 

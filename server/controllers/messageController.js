@@ -2,7 +2,8 @@ const Messages = require("../models/messageModel");
 const User = require("../models/userModel");
 const mongoose = require("mongoose");
 const { randomUUID } = require("crypto");
-const { userRoom } = require("../utils/socketRooms");
+const { findGroupForMember } = require("./groupController");
+const { groupRoom, userRoom } = require("../utils/socketRooms");
 
 const DELETED_MESSAGE_TEXT = "This message has been deleted.";
 const MAX_MESSAGE_LENGTH = 5000;
@@ -165,6 +166,7 @@ const uploadMessageAttachment = async (req, res, next) => {
   try {
     const from = req.headers["x-chat-from"];
     const to = req.headers["x-chat-to"];
+    const groupId = req.headers["x-chat-group-id"];
     const type = req.headers["x-chat-type"];
     const mimeType = req.headers["x-file-mime"];
     const encodedName = req.headers["x-file-name"];
@@ -179,8 +181,9 @@ const uploadMessageAttachment = async (req, res, next) => {
     if (
       !mongoose.isValidObjectId(from) ||
       String(from) !== String(req.auth.userId) ||
-      !mongoose.isValidObjectId(to) ||
-      String(to) === String(req.auth.userId) ||
+      (groupId
+        ? !mongoose.isValidObjectId(groupId)
+        : !mongoose.isValidObjectId(to) || String(to) === String(req.auth.userId)) ||
       !["image", "file"].includes(type) ||
       !Buffer.isBuffer(req.body) ||
       req.body.length === 0 ||
@@ -189,7 +192,13 @@ const uploadMessageAttachment = async (req, res, next) => {
     ) {
       return res.status(400).json({ msg: "A valid file, sender, and recipient are required." });
     }
-    if (!(await User.exists({ _id: to }))) {
+    const group = groupId
+      ? await findGroupForMember(groupId, req.auth.userId)
+      : null;
+    if (groupId && !group) {
+      return res.status(404).json({ msg: "Group not found." });
+    }
+    if (!groupId && !(await User.exists({ _id: to }))) {
       return res.status(404).json({ msg: "Recipient not found." });
     }
 
@@ -225,16 +234,27 @@ const uploadMessageAttachment = async (req, res, next) => {
     const folder = type === "image" ? "chatimages" : "chatfiles";
     const storageName = `${randomUUID()}${extension}`;
     const storageUrl = `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/${encodeURIComponent(bucket)}/${folder}/${storageName}`;
-    const storageResponse = await fetch(storageUrl, {
-      method: "POST",
-      headers: {
-        apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`,
-        "Content-Type": mimeType,
-        "x-upsert": "false",
-      },
-      body: req.body,
-    });
+    let storageResponse;
+    try {
+      storageResponse = await fetch(storageUrl, {
+        method: "POST",
+        headers: {
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+          "Content-Type": mimeType,
+          "x-upsert": "false",
+        },
+        body: req.body,
+      });
+    } catch (error) {
+      console.error(
+        "Supabase storage request could not connect:",
+        error.cause?.code || error.message
+      );
+      return res.status(502).json({
+        msg: "Could not connect to file storage. Check the server's Supabase URL and outbound network access.",
+      });
+    }
 
     if (!storageResponse.ok) {
       console.error("Supabase storage upload failed with status:", storageResponse.status);
@@ -250,21 +270,30 @@ const uploadMessageAttachment = async (req, res, next) => {
     const data = await Messages.create({
       message: { text: "", attachment },
       sender: req.auth.userId,
-      reciever: to,
+      ...(groupId ? { groupId } : { reciever: to }),
     });
-    req.app.get("io").to(userRoom(to)).emit("msg-recieve", {
+    const event = {
       _id: data._id,
+      ...(groupId && { groupId: String(groupId) }),
       from: String(req.auth.userId),
-      to: String(to),
       senderName: sender.username,
       message: "",
       attachment,
       createdAt: data.createdAt,
       isRead: false,
-    });
+    };
+    if (groupId) {
+      req.app.get("io").to(groupRoom(groupId)).emit("group-message", event);
+    } else {
+      req.app.get("io").to(userRoom(to)).emit("msg-recieve", {
+        ...event,
+        to: String(to),
+      });
+    }
 
     return res.status(201).json({
       _id: data._id,
+      ...(groupId && { groupId: String(groupId) }),
       message: "",
       attachment,
       createdAt: data.createdAt,

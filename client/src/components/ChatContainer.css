@@ -243,6 +243,7 @@
   color: #0c7779;
   font-size: 0.75rem;
   font-weight: 700;
+  font-family: var(--global-font-family2);
 }
 
 .chat-messages .message.group-message .message-meta {

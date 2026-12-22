@@ -281,7 +281,8 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
         headers: {
           "Content-Type": "application/octet-stream",
           "x-chat-from": currentUser._id,
-          "x-chat-to": currentChat._id,
+          "x-chat-to": currentChat.isGroup ? "" : currentChat._id,
+          ...(currentChat.isGroup && { "x-chat-group-id": currentChat._id }),
           "x-chat-type": type,
           "x-file-name": encodeURIComponent(file.name),
           "x-file-mime": file.type,
@@ -290,14 +291,20 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
 
       const newMessage = {
         _id: data._id,
+        groupId: data.groupId,
         fromSelf: true,
         from: currentUser._id,
+        senderName: currentUser.username,
         message: data.message,
         attachment: data.attachment,
         createdAt: data.createdAt,
         isRead: false,
       };
-      setMessages((previousMessages) => [...previousMessages, newMessage]);
+      setMessages((previousMessages) =>
+        previousMessages.some((item) => String(item._id) === String(data._id))
+          ? previousMessages
+          : [...previousMessages, newMessage]
+      );
       return true;
     } catch (error) {
       toast.error(error.response?.data?.msg || "Your attachment could not be sent.");
@@ -592,7 +599,6 @@ export default function ChatContainer({ currentChat, currentUser, socket, onBack
       </div>
       <ChatInput
         key={currentChat._id}
-        allowAttachments={!currentChat.isGroup}
         sendMessage={handleSend}
         uploadAttachment={handleUploadAttachment}
       />

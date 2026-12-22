@@ -11,8 +11,9 @@ const { getSecret, verifyToken } = require("./middleware/authenticate");
 const { groupRoom, userRoom } = require("./utils/socketRooms");
 const http = require("http");
 const { Server } = require("socket.io");
+const path = require("path");
 
-require("dotenv").config();
+require("dotenv").config({ path: path.join(__dirname, ".env") });
 getSecret();
 
 const app = express();
